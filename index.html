@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Finanțe familie</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e3e1da;--ac:#1d6f5c;--ok:#1d6f5c;--wa:#c2870a;--er:#b42318;--inc:#1d6f5c;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -383,40 +384,135 @@ function renderNet(){
     <tr><td class="mut">Rata de economisire</td>${r.map((v,i)=>`<td class="n">${v===null?"–":rt(v,inc[i])}</td>`).join("")}<td class="n"><b>${rt(t,ti)}</b></td><td class="n"><i>${el>0?rt(nN,nI):"–"}</i></td></tr>`}).join("")}</table><div class="mut" style="margin-top:6px">Rata de economisire = economia netă împărțită la venituri, în aceeași lună. Media se calculează pe lunile întregi.</div>`;
 }
 
-let DB=null,metaT=null;const FLAG="finante-familie-sync-v1",LOCAL=S.tx.slice();
+const SUPABASE_URL = "https://mhewhrvnimstlgwssxej.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oZXdocnZuaW1zdGxnd3NzeGVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTg5NzUsImV4cCI6MjExMDc3NDk3NX0.axYhshoQAG4HVHLUbcINHOOdEIYdRHgGWSkAcz2GIUg";
+
+let SB=null,metaT=null;const FLAG="finante-familie-sb-sync-v1",LOCAL=S.tx.slice();
 let metaDirty=false,rPend=false,metaReady=false;
-function pushMeta(){if(!DB||!metaReady)return;metaDirty=true;clearTimeout(metaT);const id=metaT=setTimeout(()=>{DB.doc("meta/state").set({bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||""}).catch(()=>{}).then(()=>{if(metaT===id)metaDirty=false})},600)}
+function pushMeta(){
+  if(!SB||!metaReady)return;
+  metaDirty=true;clearTimeout(metaT);
+  const id=metaT=setTimeout(async()=>{
+    try{
+      const stateObj={bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||""};
+      await SB.from("app_state").upsert({id:"state",data:stateObj,updated_at:new Date().toISOString()});
+    }catch(e){console.error("pushMeta error",e)}
+    finally{if(metaT===id)metaDirty=false}
+  },600);
+}
 function safeRender(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){rPend=true;return}render()}
 document.addEventListener("focusout",()=>{if(rPend)setTimeout(()=>{const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){rPend=false;render()}},60)});
-function pushTx(x){if(DB)DB.collection("tx").doc(x.id).set(x).catch(()=>{})}
-function delTx(id){if(DB)DB.collection("tx").doc(id).delete().catch(()=>{})}
+async function pushTx(x){
+  if(!SB)return;
+  try{
+    await SB.from("transactions").upsert({
+      id:x.id,
+      d:x.d,
+      t:x.t,
+      a:Number(x.a),
+      c:x.c,
+      acc:x.acc,
+      cat:x.cat,
+      n:x.n||""
+    });
+  }catch(e){console.error("pushTx error",e)}
+}
+async function delTx(id){
+  if(!SB)return;
+  try{
+    await SB.from("transactions").delete().eq("id",id);
+  }catch(e){console.error("delTx error",e)}
+}
 function addTx(o){S.tx.push(o);pushTx(o)}
+
 (async()=>{
-  const st=$("sync");let db=null;
-  try{if(window.claude&&claude.use)db=await claude.use("db")}catch(e){}
-  if(!db){st.textContent="Date doar pe acest dispozitiv";return}
-  st.textContent="Se conectează…";
-  const tm=setTimeout(()=>{st.textContent="Sincronizarea nu răspunde; datele pot fi vechi"},10000);
-  const fail=()=>{clearTimeout(tm);st.textContent="Eroare de sincronizare; datele pot fi vechi"};
-  DB=db;
-  db.collection("tx").onSnapshot(snap=>{
-    const arr=snap.docs.map(d=>Object.assign({},d.data()));
-    if(snap.metadata.fromCache&&!arr.length)return;
-    if(!snap.metadata.fromCache){
-      clearTimeout(tm);st.textContent="Sincronizat";
-      let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}
-      if(!done){const ids=new Set(arr.map(x=>x.id));LOCAL.forEach(x=>{if(!ids.has(x.id)){arr.push(x);pushTx(x)}});try{localStorage.setItem(FLAG,"1")}catch(e){}}
+  const st=$("sync");
+  if(!window.supabase||!window.supabase.createClient){
+    if(st)st.textContent="Date salvate local";
+    return;
+  }
+  try{
+    SB=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    if(st)st.textContent="Se conectează la Supabase…";
+
+    // 1. Initial transactions load
+    const {data:txData,error:txErr}=await SB.from("transactions").select("*");
+    if(txErr)throw txErr;
+
+    let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}
+    if(!done&&LOCAL.length>0){
+      const existingIds=new Set((txData||[]).map(x=>x.id));
+      for(const lx of LOCAL){
+        if(!existingIds.has(lx.id)){
+          txData.push(lx);
+          await pushTx(lx);
+        }
+      }
+      try{localStorage.setItem(FLAG,"1")}catch(e){}
     }
-    S.tx=arr;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender();
-  },fail);
-  db.doc("meta/state").onSnapshot(snap=>{
-    if(snap.exists){
-      if(!snap.metadata.fromCache)metaReady=true;
-      if(metaDirty)return;
-      const m=JSON.parse(JSON.stringify(snap.data()));S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;$("fx-eur").value=S.fx.EUR||"";$("fx-usd").value=S.fx.USD||"";S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;migrate();
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender();if(!fxTried){fxTried=true;fxUpdate(false)}
-    }else if(!snap.metadata.fromCache){metaReady=true;pushMeta()}
-  },fail);
+
+    if(txData&&txData.length>0){
+      S.tx=txData.map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      safeRender();
+    }
+
+    // 2. Initial state load
+    const {data:stateRow,error:stErr}=await SB.from("app_state").select("data").eq("id","state").maybeSingle();
+    if(!stErr&&stateRow&&stateRow.data){
+      const m=stateRow.data;
+      S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;
+      if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
+      if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
+      S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;
+      migrate();
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      metaReady=true;
+      safeRender();
+      if(!fxTried){fxTried=true;fxUpdate(false)}
+    }else{
+      metaReady=true;
+      pushMeta();
+    }
+
+    if(st)st.textContent="Sincronizat cu Supabase ☁️";
+
+    // 3. Realtime subscriptions
+    SB.channel("rt-tx")
+      .on("postgres_changes",{event:"*",schema:"public",table:"transactions"},payload=>{
+        if(payload.eventType==="INSERT"){
+          const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
+          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender()}
+        }else if(payload.eventType==="UPDATE"){
+          const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
+          const idx=S.tx.findIndex(x=>x.id===row.id);
+          if(idx!==-1){S.tx[idx]=row;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender()}
+        }else if(payload.eventType==="DELETE"){
+          S.tx=S.tx.filter(x=>x.id!==payload.old.id);
+          try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender();
+        }
+      })
+      .subscribe();
+
+    SB.channel("rt-state")
+      .on("postgres_changes",{event:"*",schema:"public",table:"app_state",filter:"id=eq.state"},payload=>{
+        if(metaDirty)return;
+        if(payload.new&&payload.new.data){
+          const m=payload.new.data;
+          S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;
+          if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
+          if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
+          S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;
+          migrate();
+          try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+          safeRender();
+        }
+      })
+      .subscribe();
+  }catch(err){
+    console.error("Supabase sync error:",err);
+    if(st)st.textContent="Eroare conexiune Supabase; folosim date locale";
+  }
 })();
 
 let editId=null;
@@ -666,13 +762,23 @@ function armed(b){if(b.dataset.arm)return true;b.dataset.arm="1";b.textContent="
 function bkMsg(t,err){const m=$("bk-msg");m.textContent=t;m.className=err?"neg":"mut"}
 async function saveFile(name,text,mid){
   const say=(t,e)=>{if(mid){const m=$(mid);m.textContent=t;m.className=e?"neg":"mut"}else bkMsg(t,e)};
-  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
-  if(!d){
-    if(mid){say("Salvarea fișierului nu e disponibilă aici.",true);return false}
-    $("bk-text").value=text;$("bk-text").parentElement.open=true;say("Salvarea fișierului nu e disponibilă aici. Copiază textul din caseta de mai jos și păstrează-l într-un fișier "+name+".");return true;
+  try{
+    const blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download=name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    say("Fișierul "+name+" a fost descărcat.");
+    return true;
+  }catch(e){
+    if(mid){say("Salvarea fișierului nu a reușit.",true);return false}
+    $("bk-text").value=text;$("bk-text").parentElement.open=true;
+    say("Copiază textul din caseta de mai jos și păstrează-l într-un fișier "+name+".");
+    return true;
   }
-  try{await d.save({filename:name,data:text});say("Fișierul "+name+" a fost trimis spre salvare.");return true}
-  catch(e){say(e&&e.code==="declined"?"Salvarea a fost anulată.":"Nu am putut salva fișierul ("+((e&&e.code)||"eroare")+").",true);return false}
 }
 function bkData(){return {app:"finante-familie",v:1,at:new Date().toISOString(),data:{tx:S.tx,bud:S.bud,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry,sav:S.sav,accs:S.accs,tr:S.tr}}}
 $("bk-exp").onclick=async()=>{const ok=await saveFile("finante-familie-copie-"+today()+".json",JSON.stringify(bkData(),null,1));if(ok){S.bkAt=Date.now();save();render()}};
