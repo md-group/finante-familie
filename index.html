@@ -69,6 +69,45 @@ td.n,th.n{text-align:right}
 .bar i{display:block;height:100%;background:var(--ok)}
 .bud{width:90px;padding:4px 6px}
 .mut{color:var(--mut);font-size:13px}
+body.is-member #acc-actions-wrap,
+body.is-member #bg-actions-wrap,
+body.is-member #goals-form-wrap,
+body.is-member #rem-form-wrap,
+body.is-member #sec-data,
+body.is-member #sec-member-admin,
+body.is-member #sec-networth,
+body.is-member #sec-savings,
+body.is-member #sec-ef,
+body.is-member #bal button.rdel,
+body.is-member #ledger button.ed,
+body.is-member #ledger button.xl,
+body.is-member #led-open-wrap,
+body.is-member #goals button.ed,
+body.is-member #goals button.xl,
+body.is-member #rem-list button.ed,
+body.is-member #rem-list button.xl,
+body.is-member #list button.ed,
+body.is-member #list button.dup,
+body.is-member #list button.x {
+  display: none !important;
+}
+body.is-member #cats input.bud,
+body.is-member #ledger input#led-open {
+  pointer-events: none !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  padding: 4px 0 !important;
+  -moz-appearance: textfield !important;
+}
+body.is-member #cats input.bud::-webkit-outer-spin-button,
+body.is-member #cats input.bud::-webkit-inner-spin-button,
+body.is-member #ledger input#led-open::-webkit-outer-spin-button,
+body.is-member #ledger input#led-open::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
 </style>
 </head>
 <body>
@@ -98,6 +137,7 @@ td.n,th.n{text-align:right}
 </section>
 
 <section class="card" id="sec-accounts"><h2>Conturi și cash</h2><div id="bal" class="scroll"></div><div id="ledger" style="margin-top:12px"></div>
+<div id="acc-actions-wrap">
 <div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">Adaugă cont sau cash</span><button class="sec" id="acc-toggle">Arată</button></div>
 <div id="acc-form" style="display:none;margin-top:10px"><div class="grid" style="align-items:end"><label>Nume<input id="ac-name"></label><label>Tip<select id="ac-type"><option>Cont bancar</option><option>Cash</option></select></label><label>Moneda<select id="ac-cur"><option>RON</option><option>EUR</option><option>USD</option></select></label><label>Sold inițial<input id="ac-open" type="number" step="0.01" inputmode="decimal" placeholder="0"></label></div><div class="row" style="margin-top:10px"><button id="ac-add">Adaugă</button><span class="mut" id="ac-msg"></span></div></div>
 <div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">Transfer între conturi</span><button class="sec" id="tr-toggle">Arată</button></div>
@@ -115,13 +155,18 @@ td.n,th.n{text-align:right}
 </div>
 <div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">Transferuri efectuate</span><button class="sec" id="tr-list-toggle">Arată lista</button></div>
 <div id="tr-list" class="scroll" style="display:none;margin-top:8px"></div>
-<p class="mut" style="margin:8px 0 0">Soldul inițial se introduce o singură dată, când adaugi contul; îl poți corecta din „Evidență”.</p></section>
+<p class="mut" style="margin:8px 0 0">Soldul inițial se introduce o singură dată, când adaugi contul; îl poți corecta din „Evidență”.</p>
+</div>
+</section>
 
 <section class="card" id="sec-budgets"><h2>Cheltuieli și bugete pe categorii</h2><div id="cats" class="scroll"></div>
 <div id="cats-est"></div>
+<div id="bg-actions-wrap">
 <div class="row" style="margin-top:10px"><button class="sec" id="bg-prop">Propune bugete din medii</button><span class="mut" id="bg-msg"></span></div>
 <div id="bg-panel" style="display:none;margin-top:10px"></div>
-<p class="mut" style="margin:8px 0 0">Bugetul lunar se aplică cheltuielilor în RON.</p></section>
+<p class="mut" style="margin:8px 0 0">Bugetul lunar se aplică cheltuielilor în RON.</p>
+</div>
+</section>
 
 <section class="card" data-col="Arată" id="sec-networth"><h2>Patrimoniu total</h2>
 <div class="grid">
