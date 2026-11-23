@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background Gradient: Deep Apple-style Emerald -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#28967d"/>
+      <stop offset="45%" stop-color="#1d6f5c"/>
+      <stop offset="100%" stop-color="#0a3328"/>
+    </linearGradient>
+
+    <!-- Figure Gradient (Crisp Apple frosted white / pearl) -->
+    <linearGradient id="figureGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+
+    <!-- Tablet Glow Gradient -->
+    <radialGradient id="screenGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Drop Shadow for Silhouette figures -->
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#051c16" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Tablet Shadow -->
+    <filter id="tabShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Base background (full-bleed for iOS squircle masking) -->
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+
+  <!-- Subtle architectural home roofline in background (symbolizing family & home) -->
+  <path d="M 120 220 L 256 110 L 392 220" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.15"/>
+  <circle cx="256" cy="110" r="4" fill="#ffffff" opacity="0.3"/>
+
+  <!-- Ambient upward lighting from screen -->
+  <ellipse cx="256" cy="330" rx="140" ry="70" fill="url(#screenGlow)" opacity="0.45"/>
+
+  <!-- Main Couple Group with subtle depth -->
+  <g filter="url(#shadow)">
+    
+    <!-- === MASCULINE SILHOUETTE (Left) === -->
+    <!-- Head -->
+    <circle cx="205" cy="195" r="38" fill="url(#figureGrad)"/>
+    <!-- Body / Shoulders -->
+    <path d="M 125 365 C 125 295, 160 260, 205 255 C 230 252, 248 268, 256 280 C 242 300, 220 325, 205 365 Z" fill="url(#figureGrad)"/>
+
+    <!-- === FEMININE SILHOUETTE (Right) === -->
+    <!-- Hair contour (elegant, smooth curve) -->
+    <path d="M 307 155 C 275 155, 260 185, 265 215 C 270 240, 295 245, 307 245 C 342 245, 355 210, 350 185 C 345 165, 330 155, 307 155 Z" fill="#e2e8f0" opacity="0.35"/>
+    <!-- Head -->
+    <circle cx="307" cy="202" r="35" fill="url(#figureGrad)"/>
+    <!-- Body / Shoulders (slightly softer sloping lines) -->
+    <path d="M 387 365 C 387 300, 355 265, 312 258 C 288 255, 268 272, 256 285 C 270 305, 290 325, 307 365 Z" fill="url(#figureGrad)"/>
+
+  </g>
+
+  <!-- === THE TABLET (Held together, glowing) === -->
+  <g filter="url(#tabShadow)">
+    <!-- Tablet Bezel (dark titanium/slate frame) -->
+    <rect x="186" y="305" width="140" height="92" rx="12" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+    <!-- Tablet Screen (vibrant dark glass) -->
+    <rect x="192" y="311" width="128" height="80" rx="8" fill="#062e24"/>
+
+    <!-- Financial Chart on Tablet Screen -->
+    <!-- Grid lines -->
+    <line x1="202" y1="365" x2="310" y2="365" stroke="#1d6f5c" stroke-width="1.5" opacity="0.6"/>
+    <line x1="202" y1="345" x2="310" y2="345" stroke="#1d6f5c" stroke-width="1.5" opacity="0.4"/>
+    
+    <!-- Area under chart (growth) -->
+    <path d="M 205 365 L 225 352 L 250 356 L 275 336 L 300 324 L 300 365 Z" fill="#10b981" opacity="0.25"/>
+    <!-- Rising Line Chart -->
+    <path d="M 205 365 L 225 352 L 250 356 L 275 336 L 300 324" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <!-- Golden Peak Point -->
+    <circle cx="300" cy="324" r="5" fill="#fde047"/>
+    <circle cx="300" cy="324" r="9" fill="#fde047" opacity="0.35"/>
+
+    <!-- Small budget bars on left -->
+    <rect x="205" y="325" width="8" height="4" rx="2" fill="#38bdf8" opacity="0.8"/>
+    <rect x="216" y="325" width="14" height="4" rx="2" fill="#a7f3d0" opacity="0.8"/>
+  </g>
+
+  <!-- Hands holding the tablet (minimalist fingertips) -->
+  <rect x="178" y="338" width="14" height="26" rx="7" fill="url(#figureGrad)"/>
+  <rect x="320" y="338" width="14" height="26" rx="7" fill="url(#figureGrad)"/>
+
+  <!-- Warm ambient light glint -->
+  <circle cx="160" cy="115" r="3" fill="#ffffff" opacity="0.5"/>
+  <circle cx="355" cy="130" r="4" fill="#fde047" opacity="0.7"/>
+</svg>
