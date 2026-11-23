@@ -78,10 +78,11 @@ td.n,th.n{text-align:right}
 </header>
 <div class="bar-top"><div class="row" style="align-items:flex-end"><label>Luna<input type="month" id="month"></label><button class="sec" id="priv-btn">Ascunde sumele</button></div></div>
 <div id="alerts"></div>
+<div id="member-disabled-banner" class="alert red" style="display:none;font-size:15px;padding:16px;text-align:center;font-weight:600">Accesul pentru acest link este momentan oprit de administratorul familiei.</div>
 
-<section class="card"><h2>Rezumatul lunii</h2><div id="sum"></div></section>
+<section class="card" id="sec-sum"><h2>Rezumatul lunii</h2><div id="sum"></div></section>
 
-<section class="card">
+<section class="card" id="sec-add">
   <h2>Adaugă tranzacție</h2>
   <div class="grid">
     <label>Tip<select id="f-type"><option value="c">Cheltuială</option><option value="v">Venit</option></select></label>
@@ -96,7 +97,7 @@ td.n,th.n{text-align:right}
   <div id="dup-warn" class="alert" style="display:none;margin-top:10px"></div>
 </section>
 
-<section class="card"><h2>Conturi și cash</h2><div id="bal" class="scroll"></div><div id="ledger" style="margin-top:12px"></div>
+<section class="card" id="sec-accounts"><h2>Conturi și cash</h2><div id="bal" class="scroll"></div><div id="ledger" style="margin-top:12px"></div>
 <div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">Adaugă cont sau cash</span><button class="sec" id="acc-toggle">Arată</button></div>
 <div id="acc-form" style="display:none;margin-top:10px"><div class="grid" style="align-items:end"><label>Nume<input id="ac-name"></label><label>Tip<select id="ac-type"><option>Cont bancar</option><option>Cash</option></select></label><label>Moneda<select id="ac-cur"><option>RON</option><option>EUR</option><option>USD</option></select></label><label>Sold inițial<input id="ac-open" type="number" step="0.01" inputmode="decimal" placeholder="0"></label></div><div class="row" style="margin-top:10px"><button id="ac-add">Adaugă</button><span class="mut" id="ac-msg"></span></div></div>
 <div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">Transfer între conturi</span><button class="sec" id="tr-toggle">Arată</button></div>
@@ -116,13 +117,13 @@ td.n,th.n{text-align:right}
 <div id="tr-list" class="scroll" style="display:none;margin-top:8px"></div>
 <p class="mut" style="margin:8px 0 0">Soldul inițial se introduce o singură dată, când adaugi contul; îl poți corecta din „Evidență”.</p></section>
 
-<section class="card"><h2>Cheltuieli și bugete pe categorii</h2><div id="cats" class="scroll"></div>
+<section class="card" id="sec-budgets"><h2>Cheltuieli și bugete pe categorii</h2><div id="cats" class="scroll"></div>
 <div id="cats-est"></div>
 <div class="row" style="margin-top:10px"><button class="sec" id="bg-prop">Propune bugete din medii</button><span class="mut" id="bg-msg"></span></div>
 <div id="bg-panel" style="display:none;margin-top:10px"></div>
 <p class="mut" style="margin:8px 0 0">Bugetul lunar se aplică cheltuielilor în RON.</p></section>
 
-<section class="card" data-col="Arată"><h2>Patrimoniu total</h2>
+<section class="card" data-col="Arată" id="sec-networth"><h2>Patrimoniu total</h2>
 <div class="grid">
   <label>Curs: 1 EUR = ... RON<input id="fx-eur" type="number" step="0.0001" min="0" inputmode="decimal"></label>
   <label>Curs: 1 USD = ... RON<input id="fx-usd" type="number" step="0.0001" min="0" inputmode="decimal"></label>
@@ -133,7 +134,7 @@ td.n,th.n{text-align:right}
 <div id="proj" style="margin-top:14px"></div>
 <p class="mut" style="margin:8px 0 0">Cursurile (de piață, de la Twelve Data) se actualizează automat la prima deschidere a paginii după ora 19:00, ora României; le poți schimba și manual. Se folosesc doar pentru acest total. Totalul adună soldurile tuturor conturilor și cash-ului, plus economiile și investițiile.</p></section>
 
-<section class="card" data-col="Arată lista"><h2>Economii</h2><div id="sav" class="scroll"></div>
+<section class="card" data-col="Arată lista" id="sec-savings"><h2>Economii</h2><div id="sav" class="scroll"></div>
 <div class="grid" style="margin-top:12px;align-items:end">
   <label>Nume<input id="sv-name" placeholder="ex. Depozit nou"></label>
   <label>Tip<select id="sv-kind"><option>Depozit</option><option>Altele</option></select></label>
@@ -146,7 +147,7 @@ td.n,th.n{text-align:right}
 <div class="row" style="margin-top:10px"><button id="sv-add">Adaugă</button></div>
 <p class="mut" style="margin:8px 0 0">Valorile se actualizează manual. Dobânda și scadența sunt opționale. Dobânda estimată se calculează pentru întreaga durată a depozitului (de la data de început până la scadență, în luni, calculate automat), din valoare și dobânda pe an, și se reduce cu 10% impozit.</p></section>
 
-<section class="card" data-col="Arată lista"><h2>Obiective de economisire</h2>
+<section class="card" data-col="Arată lista" id="sec-goals"><h2>Obiective de economisire</h2>
 <div id="goals"></div>
 <div class="grid" style="align-items:end;margin-top:12px">
 <label>Nume obiectiv<input id="g-name"></label>
@@ -157,7 +158,7 @@ td.n,th.n{text-align:right}
 <div class="row" style="margin-top:10px"><button id="g-add">Adaugă obiectiv</button><button class="sec" id="g-cancel" style="display:none">Anulează</button><span class="mut" id="g-msg"></span></div>
 <p class="mut" style="margin:8px 0 0">Progresul = suma soldurilor surselor alese, convertită în moneda obiectivului cu cursurile din „Patrimoniu total”.</p></section>
 
-<section class="card" data-col="Arată"><h2>Fond de urgență</h2>
+<section class="card" data-col="Arată" id="sec-ef"><h2>Fond de urgență</h2>
 <div id="ef-out"></div>
 <div class="grid" style="align-items:end;margin-top:12px">
 <label>Țintă (luni de cheltuieli)<input id="ef-months" type="number" step="0.5" min="1" inputmode="decimal"></label>
@@ -165,7 +166,7 @@ td.n,th.n{text-align:right}
 </div>
 <p class="mut" style="margin:8px 0 0">Lichiditățile = soldurile surselor alese, în RON. Cheltuielile medii = media lunilor întregi (până la 12), convertite în RON cu cursurile din „Patrimoniu total”. Implicit sunt incluse toate conturile și cash-ul, fără economii.</p></section>
 
-<section class="card" data-col="Arată lista"><h2>Plăți de reținut</h2>
+<section class="card" data-col="Arată lista" id="sec-rem"><h2>Plăți de reținut</h2>
 <div id="rem-list"></div>
 <div class="grid" style="align-items:end;margin-top:12px">
 <label>Nume<input id="rm-name"></label>
@@ -180,7 +181,7 @@ td.n,th.n{text-align:right}
 <div class="row" style="margin-top:10px"><button id="rm-add">Adaugă plata</button><button class="sec" id="rm-cancel" style="display:none">Anulează</button><span class="mut" id="rm-msg"></span></div>
 <p class="mut" style="margin:8px 0 0">Aplicația te anunță sus, cu 2 zile înainte de ziua aleasă, și dacă a trecut ziua fără nicio cheltuială în categoria respectivă în luna aceea. Nu adaugă nimic singură; butonul „Plătit” din alertă îți completează formularul de tranzacție.</p></section>
 
-<section class="card" data-col="Arată lista"><h2>Investiții Crypto</h2><div id="cry" class="scroll"></div>
+<section class="card" data-col="Arată lista" id="sec-crypto"><h2>Investiții Crypto</h2><div id="cry" class="scroll"></div>
 <div class="grid" style="margin-top:12px">
   <label>Platformă<input id="cr-plat" placeholder="ex. Revolut X"></label>
   <label>Cantitate<input id="cr-qty" type="number" step="0.0001" min="0" inputmode="decimal"></label>
@@ -199,7 +200,7 @@ td.n,th.n{text-align:right}
 <div id="cry-tax" style="margin-top:8px"></div>
 <p class="mut" style="margin:8px 0 0">Valoarea la zi = cantitate × prețul monedei (Twelve Data), în USD. Dacă treci suma încasată la vânzare, poziția nu mai intră în total, iar profitul = încasat − cost de achiziție. Lichiditățile intră în totalul în RON.</p></section>
 
-<section class="card" data-col="Arată lista"><h2>Investiții Acțiuni</h2><div id="stk" class="scroll"></div>
+<section class="card" data-col="Arată lista" id="sec-stocks"><h2>Investiții Acțiuni</h2><div id="stk" class="scroll"></div>
 <div class="grid" style="margin-top:12px">
   <label>Platformă<input id="st-plat"></label>
   <label>Simbol (ex. AAPL)<input id="st-sym"></label>
@@ -218,22 +219,22 @@ td.n,th.n{text-align:right}
 <div id="stk-chart" style="margin-top:16px"></div>
 <p class="mut" style="margin:8px 0 0">Simbolul trebuie să fie cel de bursă (ex. AAPL, MSFT). Valoarea la zi = nr. acțiuni × preț, în valuta aleasă pe rând; alege valuta în care e cotată acțiunea. Dacă treci suma încasată la vânzare, poziția nu mai intră în total, iar profitul = încasat − cost de achiziție. Lichiditățile intră în totalul în RON.</p></section>
 
-<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Evidență pe categorie</h2><button class="sec" id="cat-toggle">Arată</button></div>
+<section class="card" id="sec-cat"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Evidență pe categorie</h2><button class="sec" id="cat-toggle">Arată</button></div>
 <div id="cat-wrap" style="display:none;margin-top:10px">
 <div class="row"><label>Categorie<select id="cat-sel"></select></label><label>An<select id="cat-year"></select></label></div>
 <div id="cat-out" style="margin-top:12px"></div>
 <div class="row" style="margin-top:14px;align-items:flex-end"><label>Tranzacții din luna<input type="month" id="cat-month"></label><button class="sec" id="cat-txbtn">Arată tranzacțiile</button></div>
 <div id="cat-tx" style="display:none;margin-top:8px"></div></div></section>
 
-<section class="card" data-col="Arată"><h2>Venituri pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year"></select></label><button class="sec" id="exp-inc">Exportă CSV</button><span class="mut" id="exp-inc-m"></span></div><div id="rep-inc" class="scroll"></div></section>
+<section class="card" data-col="Arată" id="sec-rep-inc"><h2>Venituri pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year"></select></label><button class="sec" id="exp-inc">Exportă CSV</button><span class="mut" id="exp-inc-m"></span></div><div id="rep-inc" class="scroll"></div></section>
 
-<section class="card" data-col="Arată"><h2>Cheltuieli pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year-e"></select></label><button class="sec" id="exp-exp">Exportă CSV</button><span class="mut" id="exp-exp-m"></span></div><div id="rep-exp" class="scroll"></div>
+<section class="card" data-col="Arată" id="sec-rep-exp"><h2>Cheltuieli pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year-e"></select></label><button class="sec" id="exp-exp">Exportă CSV</button><span class="mut" id="exp-exp-m"></span></div><div id="rep-exp" class="scroll"></div>
 <p class="mut" style="margin:8px 0 0">Se afișează lunile anului ales, de la ianuarie până în luna curentă, plus totalul anului. Sumele în monede diferite sunt arătate separat, fără conversie.</p></section>
 
-<section class="card" data-col="Arată"><h2>Economie netă pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year-n"></select></label><button class="sec" id="exp-net">Exportă CSV</button><span class="mut" id="exp-net-m"></span></div><div id="rep-net" class="scroll"></div>
+<section class="card" data-col="Arată" id="sec-rep-net"><h2>Economie netă pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year-n"></select></label><button class="sec" id="exp-net">Exportă CSV</button><span class="mut" id="exp-net-m"></span></div><div id="rep-net" class="scroll"></div>
 <p class="mut" style="margin:8px 0 0">Net = venituri minus cheltuieli. Sumele în monede diferite sunt arătate separat, fără conversie.</p></section>
 
-<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Tranzacții</h2><button class="sec" id="list-toggle">Arată lista</button></div><div id="list-wrap" style="display:none;margin-top:10px">
+<section class="card" id="sec-list"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Tranzacții</h2><button class="sec" id="list-toggle">Arată lista</button></div><div id="list-wrap" style="display:none;margin-top:10px">
 <div class="grid" style="align-items:start">
 <div class="fdw"><span>Categorie</span><details id="fd-cat" class="fd"><summary id="fs-cat">Toate</summary><div id="fb-cat" class="fb"></div></details></div>
 <div class="fdw"><span>Cont</span><details id="fd-acc" class="fd"><summary id="fs-acc">Toate</summary><div id="fb-acc" class="fb"></div></details></div>
@@ -242,7 +243,51 @@ td.n,th.n{text-align:right}
 <label style="flex-direction:row;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="fl-all"> Toate lunile (nu doar luna aleasă sus)</label>
 <div id="list" class="scroll"></div></div></section>
 
-<section class="card" data-col="Arată">
+<section class="card" data-col="Arată" id="sec-member-admin">
+  <h2>Acces Membru Familie</h2>
+  <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:12px">
+    <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--tx);font-weight:600">
+      <input type="checkbox" id="ma-enabled" checked> Permite accesul prin link dedicat
+    </label>
+    <span id="ma-status-badge" style="background:var(--ok);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px">Activ</span>
+  </div>
+
+  <label style="margin-bottom:10px">Link dedicat pentru partener / membru familie:
+    <div class="row" style="margin-top:4px">
+      <input id="ma-link-url" readonly style="flex:1" value="">
+      <button id="ma-copy-btn" type="button">Copiază link-ul</button>
+    </div>
+  </label>
+  <span class="mut" id="ma-copy-msg" style="display:block;margin-bottom:12px;font-size:13px"></span>
+
+  <h3 style="font-size:14px;margin:14px 0 8px">Secțiuni vizibile pentru acest link:</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-txAdd" checked> Adăugare tranzacții
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-txList" checked> Istoric & listă tranzacții
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-budgets" checked> Bugete lunare & cheltuieli
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-accounts"> Conturi bancare & Solduri cash
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-savings"> Economii, Obiective & Urgență
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-investments"> Investiții (Acțiuni & Crypto)
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-reports"> Rapoarte anuale & Economie netă
+    </label>
+  </div>
+  <p class="mut" style="margin:12px 0 0;font-size:12px">Orice modificare bifată mai sus se salvează automat în Supabase și se actualizează pe telefonul celuilalt membru în timp real, fără a schimba link-ul.</p>
+</section>
+
+<section class="card" data-col="Arată" id="sec-data">
   <h2>Date</h2>
   <div class="row">
     <button class="sec" id="exp">Exportă CSV</button>
@@ -270,8 +315,9 @@ const INCCATS=["Subsidiu","Alte venituri"];
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 const ACC=["Cash","Revolut","ING","UniCredit"];
 const KEY="finante-familie-v1";
-let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[]};
-try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.tx))S={tx:p.tx,bud:p.bud||{},sav:Array.isArray(p.sav)?p.sav:S.sav,rec:p.rec||S.rec,fx:p.fx||S.fx,fxMeta:p.fxMeta||null,eth:p.eth||{},accs:Array.isArray(p.accs)?p.accs:S.accs,tr:Array.isArray(p.tr)?p.tr:S.tr,cry:p.cry||S.cry,cryF:p.cryF||S.cryF,stk:p.stk||S.stk,stkF:p.stkF||S.stkF,px:p.px||S.px,cpx:p.cpx||S.cpx,bkAt:p.bkAt||null,hist:Array.isArray(p.hist)?p.hist:S.hist,goals:Array.isArray(p.goals)?p.goals:S.goals,ef:p.ef||S.ef,rem:Array.isArray(p.rem)?p.rem:S.rem,taxCry:p.taxCry||S.taxCry}}}catch(e){}
+const defMemberAccess=()=>({enabled:true,sections:{txAdd:true,txList:true,budgets:true,accounts:false,savings:false,investments:false,reports:false}});
+let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()};
+try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.tx))S={tx:p.tx,bud:p.bud||{},sav:Array.isArray(p.sav)?p.sav:S.sav,rec:p.rec||S.rec,fx:p.fx||S.fx,fxMeta:p.fxMeta||null,eth:p.eth||{},accs:Array.isArray(p.accs)?p.accs:S.accs,tr:Array.isArray(p.tr)?p.tr:S.tr,cry:p.cry||S.cry,cryF:p.cryF||S.cryF,stk:p.stk||S.stk,stkF:p.stkF||S.stkF,px:p.px||S.px,cpx:p.cpx||S.cpx,bkAt:p.bkAt||null,hist:Array.isArray(p.hist)?p.hist:S.hist,goals:Array.isArray(p.goals)?p.goals:S.goals,ef:p.ef||S.ef,rem:Array.isArray(p.rem)?p.rem:S.rem,taxCry:p.taxCry||S.taxCry,memberAccess:p.memberAccess||defMemberAccess()}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushMeta()}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -335,6 +381,7 @@ function render(){
   document.querySelectorAll("button.x").forEach(b=>b.onclick=()=>{if(armed(b)){delTx(b.dataset.id);S.tx=S.tx.filter(x=>x.id!==b.dataset.id);save();render()}});
 
   renderSav();renderRep();renderLedger();renderCat();renderInv();renderAlerts();renderGoals();renderEF();renderRem();renderCatsEst();
+  applyMemberPermissions();updateMemberAccessUI();
 }
 
 function renderSav(){
@@ -402,6 +449,114 @@ function renderNet(){
 const SUPABASE_URL = "https://mhewhrvnimstlgwssxej.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oZXdocnZuaW1zdGxnd3NzeGVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTg5NzUsImV4cCI6MjExMDc3NDk3NX0.axYhshoQAG4HVHLUbcINHOOdEIYdRHgGWSkAcz2GIUg";
 
+const urlParams = new URLSearchParams(window.location.search);
+const isMemberMode = urlParams.has("acces") || urlParams.has("membru");
+
+function applyMemberPermissions(){
+  if(!isMemberMode)return;
+  const ma=S.memberAccess||defMemberAccess();
+  const disEl=$("member-disabled-banner");
+  if(ma.enabled===false){
+    if(disEl)disEl.style.display="";
+    ["sec-sum","sec-add","sec-accounts","sec-budgets","sec-networth","sec-savings","sec-goals","sec-ef","sec-rem","sec-crypto","sec-stocks","sec-cat","sec-rep-inc","sec-rep-exp","sec-rep-net","sec-list","sec-data","sec-member-admin"].forEach(id=>{
+      const el=$(id);if(el)el.style.display="none";
+    });
+    return;
+  }
+  if(disEl)disEl.style.display="none";
+  const sec=ma.sections||{};
+  const setV=(id,show)=>{const el=$(id);if(el)el.style.display=show?"":"none"};
+  setV("sec-add",sec.txAdd!==false);
+  setV("sec-list",sec.txList!==false);
+  setV("sec-cat",sec.txList!==false);
+  setV("sec-budgets",sec.budgets!==false);
+  setV("sec-sum",sec.budgets!==false);
+  setV("sec-accounts",sec.accounts===true);
+  setV("sec-networth",sec.accounts===true);
+  setV("sec-savings",sec.savings===true);
+  setV("sec-goals",sec.savings===true);
+  setV("sec-ef",sec.savings===true);
+  setV("sec-rem",sec.savings===true);
+  setV("sec-crypto",sec.investments===true);
+  setV("sec-stocks",sec.investments===true);
+  setV("sec-rep-inc",sec.reports===true);
+  setV("sec-rep-exp",sec.reports===true);
+  setV("sec-rep-net",sec.reports===true);
+  setV("sec-data",false);
+  setV("sec-member-admin",false);
+}
+
+function updateMemberAccessUI(){
+  if(isMemberMode)return;
+  const ma=S.memberAccess||defMemberAccess();
+  const sec=ma.sections||{};
+  if($("ma-enabled"))$("ma-enabled").checked=!!ma.enabled;
+  if($("ma-status-badge")){
+    $("ma-status-badge").textContent=ma.enabled?"Activ":"Oprit";
+    $("ma-status-badge").style.background=ma.enabled?"var(--ok)":"var(--er)";
+  }
+  if($("ma-link-url")){
+    const base=window.location.origin+window.location.pathname;
+    $("ma-link-url").value=base+"?acces=membru";
+  }
+  if($("ma-sec-txAdd"))$("ma-sec-txAdd").checked=sec.txAdd!==false;
+  if($("ma-sec-txList"))$("ma-sec-txList").checked=sec.txList!==false;
+  if($("ma-sec-budgets"))$("ma-sec-budgets").checked=sec.budgets!==false;
+  if($("ma-sec-accounts"))$("ma-sec-accounts").checked=!!sec.accounts;
+  if($("ma-sec-savings"))$("ma-sec-savings").checked=!!sec.savings;
+  if($("ma-sec-investments"))$("ma-sec-investments").checked=!!sec.investments;
+  if($("ma-sec-reports"))$("ma-sec-reports").checked=!!sec.reports;
+}
+
+function initMemberAdminEvents(){
+  if(isMemberMode){
+    const elAdmin=$("sec-member-admin"),elData=$("sec-data");
+    if(elAdmin)elAdmin.style.display="none";
+    if(elData)elData.style.display="none";
+    const h1=document.querySelector("header h1");
+    if(h1&&!document.getElementById("ma-badge")){
+      h1.insertAdjacentHTML("beforeend",' <span id="ma-badge" style="background:var(--ac);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;vertical-align:middle">Membru familie</span>');
+    }
+    applyMemberPermissions();
+    return;
+  }
+  const saveMA=()=>{
+    S.memberAccess={
+      enabled:$("ma-enabled").checked,
+      sections:{
+        txAdd:$("ma-sec-txAdd").checked,
+        txList:$("ma-sec-txList").checked,
+        budgets:$("ma-sec-budgets").checked,
+        accounts:$("ma-sec-accounts").checked,
+        savings:$("ma-sec-savings").checked,
+        investments:$("ma-sec-investments").checked,
+        reports:$("ma-sec-reports").checked
+      }
+    };
+    save();
+    updateMemberAccessUI();
+  };
+  ["ma-enabled","ma-sec-txAdd","ma-sec-txList","ma-sec-budgets","ma-sec-accounts","ma-sec-savings","ma-sec-investments","ma-sec-reports"].forEach(id=>{
+    const el=$(id);if(el)el.onchange=saveMA;
+  });
+  if($("ma-copy-btn")){
+    $("ma-copy-btn").onclick=async()=>{
+      const url=$("ma-link-url").value;
+      try{
+        await navigator.clipboard.writeText(url);
+        $("ma-copy-msg").textContent="✓ Link copiat în clipboard! Îl poți trimite pe WhatsApp sau SMS.";
+        $("ma-copy-msg").className="pos";
+      }catch(e){
+        $("ma-link-url").select();
+        $("ma-copy-msg").textContent="Selectează și copiază link-ul de mai sus.";
+        $("ma-copy-msg").className="mut";
+      }
+      setTimeout(()=>{if($("ma-copy-msg"))$("ma-copy-msg").textContent=""},4000);
+    };
+  }
+  updateMemberAccessUI();
+}
+
 let SB=null,metaT=null;const FLAG="finante-familie-sb-sync-v1",LOCAL=S.tx.slice();
 let metaDirty=false,rPend=false,metaReady=false;
 function pushMeta(){
@@ -409,7 +564,7 @@ function pushMeta(){
   metaDirty=true;clearTimeout(metaT);
   const id=metaT=setTimeout(async()=>{
     try{
-      const stateObj={bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||""};
+      const stateObj={bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess()};
       await SB.from("app_state").upsert({id:"state",data:stateObj,updated_at:new Date().toISOString()});
     }catch(e){console.error("pushMeta error",e)}
     finally{if(metaT===id)metaDirty=false}
@@ -479,10 +634,11 @@ function addTx(o){S.tx.push(o);pushTx(o)}
       S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;
       if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
       if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
-      S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;
+      S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;S.memberAccess=m.memberAccess||defMemberAccess();
       migrate();
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
       metaReady=true;
+      applyMemberPermissions();updateMemberAccessUI();
       safeRender();
       if(!fxTried){fxTried=true;fxUpdate(false)}
     }else{
@@ -517,9 +673,10 @@ function addTx(o){S.tx.push(o);pushTx(o)}
           S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;
           if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
           if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
-          S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;
+          S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;S.memberAccess=m.memberAccess||defMemberAccess();
           migrate();
           try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+          applyMemberPermissions();updateMemberAccessUI();
           safeRender();
         }
       })
@@ -1343,6 +1500,7 @@ $("imp").onchange=e=>{
   }catch(err){bkMsg("Fișier CSV invalid.",true)}e.target.value=""};
   rd.readAsText(file);
 };
+initMemberAdminEvents();
 render();
 </script>
 </body>
