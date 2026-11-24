@@ -2,7 +2,7 @@
   "name": "Finanțe Familie",
   "short_name": "Finanțe",
   "description": "Aplicație pentru gestionarea bugetului și finanțelor familiei",
-  "start_url": "/?acces=membru",
+  "start_url": "/membru",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

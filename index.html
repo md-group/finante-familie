@@ -24,8 +24,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="manifest" id="app-manifest" href="/manifest.json">
 <script>
-if(new URLSearchParams(location.search).get("acces")==="membru"||new URLSearchParams(location.search).has("membru")){
+const initialParams=new URLSearchParams(location.search);
+const memberPath=location.pathname.replace(/\/$/,"")==="/membru";
+if(memberPath||initialParams.get("acces")==="membru"||initialParams.has("membru")){
   document.getElementById("app-manifest").href="/manifest-member.json";
+  if(!memberPath)history.replaceState(null,"","/membru");
 }
 </script>
 
@@ -582,7 +585,7 @@ let isMemberMode = false;
 if (urlParams.get("acces") === "admin" || urlParams.has("admin")) {
   try { localStorage.removeItem("finante_app_role"); } catch(e) {}
   isMemberMode = false;
-} else if (urlParams.has("acces") || urlParams.has("membru")) {
+} else if (location.pathname.replace(/\/$/,"")==="/membru" || urlParams.has("acces") || urlParams.has("membru")) {
   try { localStorage.setItem("finante_app_role", "membru"); } catch(e) {}
   isMemberMode = true;
 } else {
