@@ -427,12 +427,12 @@ function bindMonthPicker(inputId,prefix,onChange){
   const input=$(inputId),trigger=$(prefix+"-trigger"),display=$(prefix+"-display"),picker=$(prefix+"-picker"),yearLabel=$(prefix+"-year"),options=$(prefix+"-options"),control=trigger.closest(".month-control");
   let year=Number(input.value.slice(0,4));
   const draw=()=>{yearLabel.textContent=year;options.innerHTML=MONTH_SHORT.map((name,i)=>{const m=String(i+1).padStart(2,"0");return `<button type="button" class="month-option" data-month="${m}" aria-pressed="${input.value===year+"-"+m}">${name}</button>`}).join("")};
-  const close=()=>{picker.hidden=true;picker.style.display="none";trigger.setAttribute("aria-expanded","false")};
+  const close=()=>{picker.setAttribute("hidden","");picker.style.display="none";trigger.setAttribute("aria-expanded","false")};
   display.textContent=monthLabel(input.value);draw();
-  trigger.onclick=()=>{const open=picker.hidden||picker.style.display==="none";picker.hidden=!open;picker.style.display=open?"block":"none";trigger.setAttribute("aria-expanded",String(open));if(open)draw()};
+  trigger.onclick=()=>{const open=picker.hasAttribute("hidden")||picker.style.display==="none";if(open){picker.removeAttribute("hidden");picker.style.display="";trigger.setAttribute("aria-expanded","true");draw()}else close()};
   $(prefix+"-prev").onclick=()=>{year--;draw()};
   $(prefix+"-next").onclick=()=>{year++;draw()};
-  options.onclick=e=>{const b=e.target.closest("button[data-month]");if(!b)return;input.value=year+"-"+b.dataset.month;display.textContent=monthLabel(input.value);year=Number(input.value.slice(0,4));draw();close();onChange();trigger.focus()};
+  options.onclick=e=>{const b=e.target.closest("button[data-month]");if(!b)return;e.preventDefault();e.stopPropagation();input.value=year+"-"+b.dataset.month;display.textContent=monthLabel(input.value);year=Number(input.value.slice(0,4));draw();onChange();requestAnimationFrame(()=>{close();trigger.focus({preventScroll:true})})};
   document.addEventListener("click",e=>{if(!control.contains(e.target))close()});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!picker.hidden){close();trigger.focus()}});
 }
