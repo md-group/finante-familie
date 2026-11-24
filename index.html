@@ -22,7 +22,12 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" id="app-manifest" href="/manifest.json">
+<script>
+if(new URLSearchParams(location.search).get("acces")==="membru"||new URLSearchParams(location.search).has("membru")){
+  document.getElementById("app-manifest").href="/manifest-member.json";
+}
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
