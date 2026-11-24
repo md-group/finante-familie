@@ -22,12 +22,15 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="manifest" id="app-manifest" href="/manifest.json">
 <script>
 const initialParams=new URLSearchParams(location.search);
 const memberPath=location.pathname.replace(/\/$/,"")==="/membru";
-if(memberPath||initialParams.get("acces")==="membru"||initialParams.has("membru")){
-  document.getElementById("app-manifest").href="/manifest-member.json";
+const memberInstall=memberPath||initialParams.get("acces")==="membru"||initialParams.has("membru");
+const appManifest=document.createElement("link");
+appManifest.rel="manifest";
+appManifest.href=memberInstall?"/manifest-member.json":"/manifest.json";
+document.head.appendChild(appManifest);
+if(memberInstall){
   if(!memberPath)history.replaceState(null,"","/membru");
 }
 </script>
