@@ -39,9 +39,10 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 #sec-add .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-#sec-add .grid input,#sec-add .grid select{height:40px}
+#sec-add .grid input,#sec-add .grid select{height:40px;box-sizing:border-box}
+#sec-add .grid input[type=date]{display:block;width:100%;height:40px;min-height:40px;max-height:40px;line-height:22px;box-sizing:border-box}
 #sec-add .grid input[type=date]::-webkit-date-and-time-value{height:22px;line-height:22px}
-@supports (-webkit-touch-callout:none){#sec-add .grid input[type=date]{-webkit-appearance:none;appearance:none;min-height:0;max-height:40px}}
+@supports (-webkit-touch-callout:none){#sec-add .grid input[type=date]{-webkit-appearance:none;appearance:none;min-height:40px;max-height:40px}}
 #sec-accounts .grid input,#sec-accounts .grid select,#sec-savings .grid input,#sec-savings .grid select,#sec-goals .grid input,#sec-goals .grid select,#sec-rem .grid input,#sec-rem .grid select,#sec-stocks .grid input,#sec-stocks .grid select{width:100%;height:40px;min-height:40px;max-height:40px}
 #sec-accounts .grid input[type=date]::-webkit-date-and-time-value,#sec-savings .grid input[type=date]::-webkit-date-and-time-value{height:22px;line-height:22px}
 @supports (-webkit-touch-callout:none){#sec-accounts .grid input[type=date],#sec-savings .grid input[type=date],#sec-cat .row input[type=month]{-webkit-appearance:none;appearance:none;min-height:0;max-height:40px}}
@@ -426,9 +427,9 @@ function bindMonthPicker(inputId,prefix,onChange){
   const input=$(inputId),trigger=$(prefix+"-trigger"),display=$(prefix+"-display"),picker=$(prefix+"-picker"),yearLabel=$(prefix+"-year"),options=$(prefix+"-options"),control=trigger.closest(".month-control");
   let year=Number(input.value.slice(0,4));
   const draw=()=>{yearLabel.textContent=year;options.innerHTML=MONTH_SHORT.map((name,i)=>{const m=String(i+1).padStart(2,"0");return `<button type="button" class="month-option" data-month="${m}" aria-pressed="${input.value===year+"-"+m}">${name}</button>`}).join("")};
-  const close=()=>{picker.hidden=true;trigger.setAttribute("aria-expanded","false")};
+  const close=()=>{picker.hidden=true;picker.style.display="none";trigger.setAttribute("aria-expanded","false")};
   display.textContent=monthLabel(input.value);draw();
-  trigger.onclick=()=>{picker.hidden=!picker.hidden;trigger.setAttribute("aria-expanded",String(!picker.hidden));if(!picker.hidden)draw()};
+  trigger.onclick=()=>{const open=picker.hidden||picker.style.display==="none";picker.hidden=!open;picker.style.display=open?"block":"none";trigger.setAttribute("aria-expanded",String(open));if(open)draw()};
   $(prefix+"-prev").onclick=()=>{year--;draw()};
   $(prefix+"-next").onclick=()=>{year++;draw()};
   options.onclick=e=>{const b=e.target.closest("button[data-month]");if(!b)return;input.value=year+"-"+b.dataset.month;display.textContent=monthLabel(input.value);year=Number(input.value.slice(0,4));draw();close();onChange();trigger.focus()};
