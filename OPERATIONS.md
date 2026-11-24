@@ -22,7 +22,7 @@ Review the generated migration and policies before committing. Future schema cha
 
 ## Vercel
 
-The Vercel Git connection is already active. Supabase client values are currently in the frontend; no Vercel environment variables are required by this version of the app. A push to `main` triggers a production deployment, and pull requests get preview deployments.
+The Vercel Git connection is already active. Supabase client values are currently in the frontend. Live exchange rates and crypto/stock prices use the Vercel serverless route at `/api/market-data`, which reads `TWELVE_DATA_API_KEY` from the Vercel environment. Add that variable to the Production and Preview environments in Vercel; never commit the key or expose it in `index.html`. The route uses Twelve Data's `/exchange_rate` endpoint for EUR/RON, USD/RON, and crypto/USD pairs, and `/price` for stock symbols. A push to `main` triggers a production deployment, and pull requests get preview deployments.
 
 ## Working loop
 
