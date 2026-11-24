@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Finanțe familie</title>
 
 <!-- PWA & Apple iOS / macOS Native Web App -->
@@ -46,6 +46,7 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 #sec-accounts .grid input[type=date]::-webkit-date-and-time-value,#sec-savings .grid input[type=date]::-webkit-date-and-time-value{height:22px;line-height:22px}
 @supports (-webkit-touch-callout:none){#sec-accounts .grid input[type=date],#sec-savings .grid input[type=date],#sec-cat .row input[type=month]{-webkit-appearance:none;appearance:none;min-height:0;max-height:40px}}
 #sec-cat .row>label,#sec-rep-inc .row>label,#sec-rep-exp .row>label,#sec-rep-net .row>label{flex:1 1 150px;min-width:0}
+#sec-cat .month-row>label{flex:0 1 190px}
 #sec-cat .row input,#sec-cat .row select,#sec-rep-inc .row select,#sec-rep-exp .row select,#sec-rep-net .row select{width:100%;height:40px;min-height:40px;max-height:40px}
 #sec-cat .row input[type=month]::-webkit-datetime-edit{height:22px;line-height:22px}
 #sec-goals .fd{display:flex;align-items:center;height:40px;padding:8px 10px}
@@ -301,7 +302,7 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 <div id="cat-wrap" style="display:none;margin-top:10px">
 <div class="row"><label>Categorie<select id="cat-sel"></select></label><label>An<select id="cat-year"></select></label></div>
 <div id="cat-out" style="margin-top:12px"></div>
-<div class="row" style="margin-top:14px;align-items:flex-end"><label>Tranzacții din luna<input type="month" id="cat-month"></label><button class="sec" id="cat-txbtn">Arată tranzacțiile</button></div>
+<div class="row month-row" style="margin-top:14px;align-items:flex-end"><label>Tranzacții din luna<span class="month-control"><button type="button" id="cat-month-trigger" class="month-display sec" aria-haspopup="dialog" aria-expanded="false"><span id="cat-month-display"></span><span class="month-chevron" aria-hidden="true"></span></button><span class="month-picker" id="cat-month-picker" role="dialog" aria-label="Alege luna pentru tranzacții" hidden><span class="month-picker-head"><button type="button" class="sec" id="cat-month-prev" aria-label="Anul precedent">‹</button><strong id="cat-month-year"></strong><button type="button" class="sec" id="cat-month-next" aria-label="Anul următor">›</button></span><span class="month-options" id="cat-month-options"></span></span><input type="hidden" id="cat-month"></span></label><button class="sec" id="cat-txbtn">Arată tranzacțiile</button></div>
 <div id="cat-tx" style="display:none;margin-top:8px"></div></div></section>
 
 <section class="card" data-col="Arată" id="sec-rep-inc"><h2>Venituri pe luni, anul ales</h2><div class="row" style="margin-bottom:10px;align-items:flex-end"><label>An<select id="rep-year"></select></label><button class="sec" id="exp-inc">Exportă CSV</button><span class="mut" id="exp-inc-m"></span></div><div id="rep-inc" class="scroll"></div></section>
@@ -420,21 +421,21 @@ setCats();
 $("f-type").onchange=setCats;
 $("f-date").value=today();
 $("month").value=today().slice(0,7);
-let monthPickerYear=Number($("month").value.slice(0,4));
 const MONTH_SHORT=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat("ro-RO",{month:"short"}).format(new Date(2026,i,1)));
-function renderMonthPicker(){
-  $("month-year").textContent=monthPickerYear;
-  $("month-options").innerHTML=MONTH_SHORT.map((name,i)=>`<button type="button" class="month-option" data-month="${String(i+1).padStart(2,"0")}" aria-pressed="${$("month").value===monthPickerYear+"-"+String(i+1).padStart(2,"0")}">${name}</button>`).join("");
+function bindMonthPicker(inputId,prefix,onChange){
+  const input=$(inputId),trigger=$(prefix+"-trigger"),display=$(prefix+"-display"),picker=$(prefix+"-picker"),yearLabel=$(prefix+"-year"),options=$(prefix+"-options"),control=trigger.closest(".month-control");
+  let year=Number(input.value.slice(0,4));
+  const draw=()=>{yearLabel.textContent=year;options.innerHTML=MONTH_SHORT.map((name,i)=>{const m=String(i+1).padStart(2,"0");return `<button type="button" class="month-option" data-month="${m}" aria-pressed="${input.value===year+"-"+m}">${name}</button>`}).join("")};
+  const close=()=>{picker.hidden=true;trigger.setAttribute("aria-expanded","false")};
+  display.textContent=monthLabel(input.value);draw();
+  trigger.onclick=()=>{picker.hidden=!picker.hidden;trigger.setAttribute("aria-expanded",String(!picker.hidden));if(!picker.hidden)draw()};
+  $(prefix+"-prev").onclick=()=>{year--;draw()};
+  $(prefix+"-next").onclick=()=>{year++;draw()};
+  options.onclick=e=>{const b=e.target.closest("button[data-month]");if(!b)return;input.value=year+"-"+b.dataset.month;display.textContent=monthLabel(input.value);year=Number(input.value.slice(0,4));draw();close();onChange();trigger.focus()};
+  document.addEventListener("click",e=>{if(!control.contains(e.target))close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!picker.hidden){close();trigger.focus()}});
 }
-function setMonth(value){$("month").value=value;$("month-display").textContent=monthLabel(value);monthPickerYear=Number(value.slice(0,4));renderMonthPicker();render()}
-function toggleMonthPicker(open){$("month-picker").hidden=!open;$("month-trigger").setAttribute("aria-expanded",String(open));if(open)renderMonthPicker()}
-$("month-display").textContent=monthLabel($("month").value);
-$("month-trigger").onclick=()=>toggleMonthPicker($("month-picker").hidden);
-$("month-prev").onclick=()=>{monthPickerYear--;renderMonthPicker()};
-$("month-next").onclick=()=>{monthPickerYear++;renderMonthPicker()};
-$("month-options").onclick=e=>{const b=e.target.closest("button[data-month]");if(!b)return;setMonth(monthPickerYear+"-"+b.dataset.month);toggleMonthPicker(false);$("month-trigger").focus()};
-document.addEventListener("click",e=>{if(!e.target.closest(".month-control"))toggleMonthPicker(false)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("month-picker").hidden)toggleMonthPicker(false)});
+bindMonthPicker("month","month",render);
 
 $("add").onclick=()=>{
   const amt=parseFloat($("f-amt").value);
@@ -940,8 +941,9 @@ function renderCatTx(){
   const L=S.tx.filter(x=>x.t===t&&x.cat===cat&&x.d.slice(0,7)===m).sort((a,b)=>b.d.localeCompare(a.d));
   box.innerHTML=L.length?`<div class="scroll"><table><tr><th>Data</th><th>Cont</th><th>Notă</th><th class="n">Sumă</th></tr>${L.map(x=>`<tr><td>${x.d}</td><td>${esc(x.acc)}</td><td>${esc(x.n||"")}</td><td class="n">${fmt(x.a,x.c)}</td></tr>`).join("")}</table></div>`:'<span class="mut">Nicio tranzacție în luna aleasă.</span>';
 }
-$("cat-sel").onchange=renderCat;$("cat-year").onchange=renderCat;$("cat-month").onchange=renderCatTx;
 $("cat-month").value=today().slice(0,7);
+$("cat-sel").onchange=renderCat;$("cat-year").onchange=renderCat;
+bindMonthPicker("cat-month","cat-month",renderCatTx);
 $("cat-txbtn").onclick=()=>{const b=$("cat-tx"),h=b.style.display==="none";b.style.display=h?"":"none";$("cat-txbtn").textContent=h?"Ascunde tranzacțiile":"Arată tranzacțiile";renderCatTx()};
 
 $("cat-toggle").onclick=()=>{const w=$("cat-wrap"),h=w.style.display==="none";w.style.display=h?"":"none";$("cat-toggle").textContent=h?"Ascunde":"Arată"};
