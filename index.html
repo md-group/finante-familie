@@ -966,36 +966,36 @@ function showFxSt(){const m=S.fxMeta||{},st=$("fx-st");
   st.textContent=fxMsg||(m.rateTs?"Curs de piață din "+new Intl.DateTimeFormat("ro-RO",{timeZone:"Europe/Bucharest",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(m.rateTs):(m.manual?"Cursuri introduse manual.":""))}
 async function fxUpdate(force){
   if(fxBusy)return;
-  if(!force&&S.fxMeta&&(S.fxMeta.checked||0)>=last19(Date.now())){showFxSt();return}
-  let mcp=null;try{if(window.claude&&claude.use)mcp=await claude.use("mcp")}catch(e){}
-  if(!mcp){fxMsg="Actualizarea automată nu e disponibilă aici; folosește cursurile manuale.";showFxSt();return}
-  fxBusy=true;fxLast=Date.now();fxMsg="Se actualizează cursul…";showFxSt();
+  if(!force&&S.fxMeta&&S.fx.EUR>0&&S.fx.USD>0&&(S.fxMeta.checked||0)>=last19(Date.now())){showFxSt();return}
+  fxBusy=true;fxLast=Date.now();fxMsg="Se conectează la Twelve Data…";showFxSt();
   try{
-    const get=async p=>{
-      const r=await mcp.callTool("Twelve Data","currency_conversion",{symbol:p},{cache:false});
-      const t=typeof r.payload==="string"?r.payload:((r.content||[]).find(c=>c.type==="text")||{}).text||"";
-      const line=t.split("\n").find(l=>l.startsWith(p+";"));if(!line)throw new Error("format");
-      const a=line.split(";"),rate=parseFloat(a[1]);if(!(rate>0))throw new Error("rate");
-      return{rate:rate,ts:(parseInt(a[2],10)||0)*1000};
-    };
-    const e=await get("EUR/RON"),u=await get("USD/RON");
-    S.fx={EUR:e.rate,USD:u.rate};S.fxMeta={checked:Date.now(),rateTs:Math.min(e.ts,u.ts)||Date.now()};
+    const crypto=[...new Set(S.cry.filter(c=>c.coin&&!sold(c)).map(c=>String(c.coin).trim().toUpperCase()).filter(Boolean))];
+    const stocks=[...new Set(S.stk.filter(s=>s.sym&&!sold(s)).map(s=>String(s.sym).trim().toUpperCase()).filter(Boolean))];
+    const query=new URLSearchParams({crypto:crypto.join(","),stocks:stocks.join(",")});
+    const response=await fetch("/api/market-data?"+query.toString(),{cache:"no-store"});
+    const data=await response.json();
+    if(data.error==="twelve_data_key_missing")throw Object.assign(new Error(),{code:"key_missing"});
+    if(!response.ok)throw Object.assign(new Error(),{code:data.error||"provider_unavailable"});
+    const eur=data.fx&&data.fx["EUR/RON"],usd=data.fx&&data.fx["USD/RON"];
+    if(!(eur&&eur.rate>0&&usd&&usd.rate>0))throw Object.assign(new Error(),{code:"rates_missing"});
+    S.fx={EUR:eur.rate,USD:usd.rate};
+    S.fxMeta={checked:Date.now(),rateTs:Math.min(eur.timestamp||0,usd.timestamp||0)*1000||Date.now()};
     $("fx-eur").value=S.fx.EUR;$("fx-usd").value=S.fx.USD;
-    const cpn=[],badc=[];
-    for(const c of S.cry){const y=(c.coin||"").toUpperCase();if(!y||sold(c)||cpn.some(p=>p.sym===y))continue;
-      try{const h=await get(y+"/USD");cpn.push({sym:y,p:h.rate,ts:h.ts})}catch(e2){badc.push(y);const o=(S.cpx||[]).find(p=>p.sym===y);if(o)cpn.push(o)}}
-    S.cpx=cpn;const eh=cpn.find(p=>p.sym==="ETH");if(eh)S.eth={usd:eh.p,ts:eh.ts};
-    const getPx=async sym=>{const r=await mcp.callTool("Twelve Data","get_price",{symbol:sym},{cache:false});const t=typeof r.payload==="string"?r.payload:((r.content||[]).find(c=>c.type==="text")||{}).text||"";const v=t.split("\n").map(l=>parseFloat(l)).find(n=>n>0);if(!(v>0))throw new Error("px");return v};
-    const px=[],bad=[];
-    for(const s of S.stk){if(!s.sym||num(s.sell)>0||px.some(p=>p.sym===s.sym))continue;try{px.push({sym:s.sym,p:await getPx(s.sym),ts:Date.now()})}catch(e3){bad.push(s.sym);const o=(S.px||[]).find(p=>p.sym===s.sym);if(o)px.push(o)}}
-    S.px=px;
-    recalcCrypto();fxMsg=(bad.length||badc.length)?"Nu am putut lua prețul pentru: "+bad.concat(badc).join(", "):"";save();renderTot();renderSav();renderInv();
+    const cpx=new Map((S.cpx||[]).map(p=>[p.sym,p]));
+    Object.entries(data.prices.crypto||{}).forEach(([sym,row])=>cpx.set(sym,{sym,p:row.price,ts:(row.timestamp||0)*1000||Date.now()}));
+    S.cpx=[...cpx.values()];
+    const eth=S.cpx.find(p=>p.sym==="ETH");if(eth)S.eth={usd:eth.p,ts:eth.ts};
+    const px=new Map((S.px||[]).map(p=>[p.sym,p]));
+    Object.entries(data.prices.stocks||{}).forEach(([sym,row])=>px.set(sym,{sym,p:row.price,ts:(row.timestamp||0)*1000||Date.now()}));
+    S.px=[...px.values()];
+    const unavailable=[...Object.keys(data.errors.crypto||{}),...Object.keys(data.errors.stocks||{})];
+    recalcCrypto();fxMsg=unavailable.length?"Twelve Data nu a găsit preț pentru: "+unavailable.join(", "):"";
+    save();renderTot();renderSav();renderInv();
   }catch(err){
     const c=err&&err.code;
-    fxMsg=(c==="server_not_connected"||c==="needs_reauth")?"Conectorul Twelve Data nu e conectat; conectează-l în Claude.":(c==="not_granted"||c==="approval_required"||c==="consent_required")?"Pagina nu are permisiunea să folosească conectorul.":c==="rate_limited"?"Limita conectorului a fost atinsă; încearcă mai târziu.":"Nu am putut actualiza cursul; rămân cursurile de dinainte.";
+    fxMsg=c==="key_missing"?"Twelve Data nu este configurat în Vercel (lipsește cheia API).":c==="rate_limited"?"Limita API Twelve Data a fost atinsă; încearcă mai târziu.":"Nu am putut citi cursurile Twelve Data; verifică cheia API și planul contului.";
     showFxSt();
-  }
-  fxBusy=false;
+  }finally{fxBusy=false}
 }
 $("fx-now").onclick=()=>fxUpdate(true);
 const _rt=renderTot;renderTot=function(){_rt();showFxSt()};
@@ -1037,7 +1037,7 @@ function renderInv(){
   renderCharts();
   renderTot();
 }
-function needPx(){return S.stk.some(s=>s.sym&&num(s.qty)>0&&!sold(s)&&!pxOf(s.sym))||S.cry.some(c=>c.coin&&num(c.qty)>0&&!sold(c)&&!cpOf(c.coin))}
+function needPx(){return S.stk.some(s=>s.sym&&!sold(s)&&!pxOf(s.sym))||S.cry.some(c=>c.coin&&!sold(c)&&!cpOf(c.coin))}
 function afterInv(){renderInv();if(needPx()&&Date.now()-fxLast>20000)fxUpdate(true)}
 function bindList(el,get){
   el.onchange=e=>{const i=e.target.closest("[data-f]");if(!i)return;const o=get().find(z=>z.id===i.dataset.id);if(!o)return;const f=i.dataset.f;
