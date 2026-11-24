@@ -8,7 +8,18 @@ The repository is connected to GitHub at `md-group/finante-familie` and to the V
 
 ## Supabase
 
-The browser app uses the project's public anon key and directly reads and writes `public.transactions` and `public.app_state`. Both tables have RLS enabled, but their current policies allow all operations to the `public` role. Since the anon key is embedded in the app, the database is effectively open to anyone who can reach the API. Member-link permissions are enforced only in the browser. This is not private per-user authorization. Never put a `service_role` key in the browser or Git.
+The browser app uses the project's public anon key and directly reads and writes `public.transactions` and `public.app_state`. The current production policies are documented as allowing the `public` role, so the database remains publicly accessible until the authenticated-access rollout is completed. The frontend member-link permissions are only a display control, not a security boundary. Never put a `service_role` key in the browser or Git.
+
+### Private family access rollout
+
+The app sign-in accepts existing Supabase email/password accounts and keeps the browser session persistent. It has no public sign-up flow. Before deploying that code:
+
+1. In Supabase Authentication settings, turn off **Allow new users to sign up**. Keep email/password sign-in enabled.
+2. Create the two family accounts under **Authentication → Users**. Do not enable public registration; only accounts created by an administrator should be able to sign in.
+3. Run `supabase/SECURE_FAMILY_ACCESS.sql` in the Supabase SQL Editor. It removes existing policies on `transactions` and `app_state`, revokes access from `anon`/`public`, and grants shared access to the `authenticated` role.
+4. Verify both family accounts can read and write, and an unauthenticated request cannot read either table. Only then deploy the auth-gated frontend.
+
+Both signed-in family accounts access the same shared rows and app state. The current member-link permissions remain UI-only; database access is granted to either family account. Avoid opening public sign-up while these policies grant access to all authenticated users.
 
 The live project currently has no migration history. Its `transactions` and `app_state` tables are in the `supabase_realtime` publication. The Supabase CLI project link is set in `supabase/config.toml`. Install the CLI, then capture the live schema as the initial migration:
 
