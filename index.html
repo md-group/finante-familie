@@ -194,6 +194,7 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 
 <section class="card" data-col="Arată lista" id="sec-goals"><h2>Obiective de economisire</h2>
 <div id="goals"></div>
+<div id="goals-form-wrap">
 <div class="grid" style="align-items:end;margin-top:12px">
 <label>Nume obiectiv<input id="g-name"></label>
 <label>Țintă<input id="g-target" type="number" step="0.01" min="0" inputmode="decimal"></label>
@@ -201,7 +202,9 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 <div class="fdw"><span>Surse (conturi, economii)</span><details id="fd-g" class="fd"><summary id="fs-g">Alege</summary><div id="fb-g" class="fb"></div></details></div>
 </div>
 <div class="row" style="margin-top:10px"><button id="g-add">Adaugă obiectiv</button><button class="sec" id="g-cancel" style="display:none">Anulează</button><span class="mut" id="g-msg"></span></div>
-<p class="mut" style="margin:8px 0 0">Progresul = suma soldurilor surselor alese, convertită în moneda obiectivului cu cursurile din „Patrimoniu total”.</p></section>
+<p class="mut" style="margin:8px 0 0">Progresul = suma soldurilor surselor alese, convertită în moneda obiectivului cu cursurile din „Patrimoniu total”.</p>
+</div>
+</section>
 
 <section class="card" data-col="Arată" id="sec-ef"><h2>Fond de urgență</h2>
 <div id="ef-out"></div>
@@ -213,6 +216,7 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 
 <section class="card" data-col="Arată lista" id="sec-rem"><h2>Plăți de reținut</h2>
 <div id="rem-list"></div>
+<div id="rem-form-wrap">
 <div class="grid" style="align-items:end;margin-top:12px">
 <label>Nume<input id="rm-name"></label>
 <label>Frecvență<select id="rm-freq"><option value="m">Lunar</option><option value="y">Anual</option></select></label>
@@ -224,7 +228,9 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 <label>Cont<select id="rm-acc"></select></label>
 </div>
 <div class="row" style="margin-top:10px"><button id="rm-add">Adaugă plata</button><button class="sec" id="rm-cancel" style="display:none">Anulează</button><span class="mut" id="rm-msg"></span></div>
-<p class="mut" style="margin:8px 0 0">Aplicația te anunță sus, cu 2 zile înainte de ziua aleasă, și dacă a trecut ziua fără nicio cheltuială în categoria respectivă în luna aceea. Nu adaugă nimic singură; butonul „Plătit” din alertă îți completează formularul de tranzacție.</p></section>
+<p class="mut" style="margin:8px 0 0">Aplicația te anunță sus, cu 2 zile înainte de ziua aleasă, și dacă a trecut ziua fără nicio cheltuială în categoria respectivă în luna aceea. Nu adaugă nimic singură; butonul „Plătit” din alertă îți completează formularul de tranzacție.</p>
+</div>
+</section>
 
 <section class="card" data-col="Arată lista" id="sec-crypto"><h2>Investiții Crypto</h2><div id="cry" class="scroll"></div>
 <div class="grid" style="margin-top:12px">
@@ -305,22 +311,31 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
   </label>
   <span class="mut" id="ma-copy-msg" style="display:block;margin-bottom:12px;font-size:13px"></span>
 
-  <h3 style="font-size:14px;margin:14px 0 8px">Secțiuni vizibile pentru acest link:</h3>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+  <h3 style="font-size:14px;margin:14px 0 8px">Secțiuni permise pentru acest link:</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
-      <input type="checkbox" id="ma-sec-txAdd" checked> Adăugare tranzacții
+      <input type="checkbox" id="ma-sec-sum" checked> Rezumatul lunii
     </label>
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
-      <input type="checkbox" id="ma-sec-txList" checked> Istoric & listă tranzacții
+      <input type="checkbox" id="ma-sec-txAdd" checked> Adaugă tranzacție
     </label>
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
-      <input type="checkbox" id="ma-sec-budgets" checked> Bugete lunare & cheltuieli
+      <input type="checkbox" id="ma-sec-accountsRo" checked> Conturi și cash – doar vizualizare
     </label>
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
-      <input type="checkbox" id="ma-sec-accounts"> Conturi bancare & Solduri cash
+      <input type="checkbox" id="ma-sec-budgetsRo" checked> Cheltuieli și bugete pe categorii – doar vizualizare
     </label>
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
-      <input type="checkbox" id="ma-sec-savings"> Economii, Obiective & Urgență
+      <input type="checkbox" id="ma-sec-goalsRo" checked> Obiective de economisire – doar vizualizare
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-rem" checked> Plăți de reținut
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-cat" checked> Evidență pe categorie
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-sec-txList" checked> Istoric tranzacții – doar vizualizare
     </label>
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
       <input type="checkbox" id="ma-sec-investments"> Investiții (Acțiuni & Crypto)
@@ -360,7 +375,7 @@ const INCCATS=["Subsidiu","Alte venituri"];
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 const ACC=["Cash","Revolut","ING","UniCredit"];
 const KEY="finante-familie-v1";
-const defMemberAccess=()=>({enabled:true,sections:{txAdd:true,txList:true,budgets:true,accounts:false,savings:false,investments:false,reports:false}});
+const defMemberAccess=()=>({enabled:true,sections:{sum:true,txAdd:true,accountsRo:true,budgetsRo:true,goalsRo:true,rem:true,cat:true,txList:true,investments:false,reports:false}});
 let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()};
 try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.tx))S={tx:p.tx,bud:p.bud||{},sav:Array.isArray(p.sav)?p.sav:S.sav,rec:p.rec||S.rec,fx:p.fx||S.fx,fxMeta:p.fxMeta||null,eth:p.eth||{},accs:Array.isArray(p.accs)?p.accs:S.accs,tr:Array.isArray(p.tr)?p.tr:S.tr,cry:p.cry||S.cry,cryF:p.cryF||S.cryF,stk:p.stk||S.stk,stkF:p.stkF||S.stkF,px:p.px||S.px,cpx:p.cpx||S.cpx,bkAt:p.bkAt||null,hist:Array.isArray(p.hist)?p.hist:S.hist,goals:Array.isArray(p.goals)?p.goals:S.goals,ef:p.ef||S.ef,rem:Array.isArray(p.rem)?p.rem:S.rem,taxCry:p.taxCry||S.taxCry,memberAccess:p.memberAccess||defMemberAccess()}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushMeta()}
@@ -496,9 +511,29 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const urlParams = new URLSearchParams(window.location.search);
 const isMemberMode = urlParams.has("acces") || urlParams.has("membru");
+if(isMemberMode){
+  document.body.classList.add("is-member");
+}
+
+function getSecPerms(){
+  const s = (S.memberAccess && S.memberAccess.sections) || {};
+  return {
+    sum: s.sum !== undefined ? !!s.sum : (s.budgets !== false),
+    txAdd: s.txAdd !== undefined ? !!s.txAdd : true,
+    accountsRo: s.accountsRo !== undefined ? !!s.accountsRo : (s.accounts === true),
+    budgetsRo: s.budgetsRo !== undefined ? !!s.budgetsRo : (s.budgets !== false),
+    goalsRo: s.goalsRo !== undefined ? !!s.goalsRo : (s.savings === true),
+    rem: s.rem !== undefined ? !!s.rem : false,
+    cat: s.cat !== undefined ? !!s.cat : false,
+    txList: s.txList !== undefined ? !!s.txList : true,
+    investments: s.investments !== undefined ? !!s.investments : false,
+    reports: s.reports !== undefined ? !!s.reports : false
+  };
+}
 
 function applyMemberPermissions(){
   if(!isMemberMode)return;
+  document.body.classList.add("is-member");
   const ma=S.memberAccess||defMemberAccess();
   const disEl=$("member-disabled-banner");
   if(ma.enabled===false){
@@ -509,24 +544,24 @@ function applyMemberPermissions(){
     return;
   }
   if(disEl)disEl.style.display="none";
-  const sec=ma.sections||{};
+  const sec=getSecPerms();
   const setV=(id,show)=>{const el=$(id);if(el)el.style.display=show?"":"none"};
-  setV("sec-add",sec.txAdd!==false);
-  setV("sec-list",sec.txList!==false);
-  setV("sec-cat",sec.txList!==false);
-  setV("sec-budgets",sec.budgets!==false);
-  setV("sec-sum",sec.budgets!==false);
-  setV("sec-accounts",sec.accounts===true);
-  setV("sec-networth",sec.accounts===true);
-  setV("sec-savings",sec.savings===true);
-  setV("sec-goals",sec.savings===true);
-  setV("sec-ef",sec.savings===true);
-  setV("sec-rem",sec.savings===true);
-  setV("sec-crypto",sec.investments===true);
-  setV("sec-stocks",sec.investments===true);
-  setV("sec-rep-inc",sec.reports===true);
-  setV("sec-rep-exp",sec.reports===true);
-  setV("sec-rep-net",sec.reports===true);
+  setV("sec-sum",sec.sum);
+  setV("sec-add",sec.txAdd);
+  setV("sec-accounts",sec.accountsRo);
+  setV("sec-budgets",sec.budgetsRo);
+  setV("sec-goals",sec.goalsRo);
+  setV("sec-rem",sec.rem);
+  setV("sec-cat",sec.cat);
+  setV("sec-list",sec.txList);
+  setV("sec-crypto",sec.investments);
+  setV("sec-stocks",sec.investments);
+  setV("sec-rep-inc",sec.reports);
+  setV("sec-rep-exp",sec.reports);
+  setV("sec-rep-net",sec.reports);
+  setV("sec-networth",false);
+  setV("sec-savings",false);
+  setV("sec-ef",false);
   setV("sec-data",false);
   setV("sec-member-admin",false);
 }
@@ -534,23 +569,31 @@ function applyMemberPermissions(){
 function updateMemberAccessUI(){
   if(isMemberMode)return;
   const ma=S.memberAccess||defMemberAccess();
-  const sec=ma.sections||{};
-  if($("ma-enabled"))$("ma-enabled").checked=!!ma.enabled;
+  const sec=getSecPerms();
+  if($("ma-enabled"))$("ma-enabled").checked=ma.enabled!==false;
   if($("ma-status-badge")){
-    $("ma-status-badge").textContent=ma.enabled?"Activ":"Oprit";
-    $("ma-status-badge").style.background=ma.enabled?"var(--ok)":"var(--er)";
+    $("ma-status-badge").textContent=ma.enabled!==false?"Activ":"Oprit";
+    $("ma-status-badge").style.background=ma.enabled!==false?"var(--ok)":"var(--er)";
   }
   if($("ma-link-url")){
     const base=window.location.origin+window.location.pathname;
     $("ma-link-url").value=base+"?acces=membru";
   }
-  if($("ma-sec-txAdd"))$("ma-sec-txAdd").checked=sec.txAdd!==false;
-  if($("ma-sec-txList"))$("ma-sec-txList").checked=sec.txList!==false;
-  if($("ma-sec-budgets"))$("ma-sec-budgets").checked=sec.budgets!==false;
-  if($("ma-sec-accounts"))$("ma-sec-accounts").checked=!!sec.accounts;
-  if($("ma-sec-savings"))$("ma-sec-savings").checked=!!sec.savings;
-  if($("ma-sec-investments"))$("ma-sec-investments").checked=!!sec.investments;
-  if($("ma-sec-reports"))$("ma-sec-reports").checked=!!sec.reports;
+  const map={
+    "ma-sec-sum":"sum",
+    "ma-sec-txAdd":"txAdd",
+    "ma-sec-accountsRo":"accountsRo",
+    "ma-sec-budgetsRo":"budgetsRo",
+    "ma-sec-goalsRo":"goalsRo",
+    "ma-sec-rem":"rem",
+    "ma-sec-cat":"cat",
+    "ma-sec-txList":"txList",
+    "ma-sec-investments":"investments",
+    "ma-sec-reports":"reports"
+  };
+  Object.keys(map).forEach(id=>{
+    const el=$(id);if(el)el.checked=!!sec[map[id]];
+  });
 }
 
 function initMemberAdminEvents(){
@@ -569,19 +612,22 @@ function initMemberAdminEvents(){
     S.memberAccess={
       enabled:$("ma-enabled").checked,
       sections:{
-        txAdd:$("ma-sec-txAdd").checked,
-        txList:$("ma-sec-txList").checked,
-        budgets:$("ma-sec-budgets").checked,
-        accounts:$("ma-sec-accounts").checked,
-        savings:$("ma-sec-savings").checked,
-        investments:$("ma-sec-investments").checked,
-        reports:$("ma-sec-reports").checked
+        sum:$("ma-sec-sum")?$("ma-sec-sum").checked:true,
+        txAdd:$("ma-sec-txAdd")?$("ma-sec-txAdd").checked:true,
+        accountsRo:$("ma-sec-accountsRo")?$("ma-sec-accountsRo").checked:true,
+        budgetsRo:$("ma-sec-budgetsRo")?$("ma-sec-budgetsRo").checked:true,
+        goalsRo:$("ma-sec-goalsRo")?$("ma-sec-goalsRo").checked:true,
+        rem:$("ma-sec-rem")?$("ma-sec-rem").checked:true,
+        cat:$("ma-sec-cat")?$("ma-sec-cat").checked:true,
+        txList:$("ma-sec-txList")?$("ma-sec-txList").checked:true,
+        investments:$("ma-sec-investments")?$("ma-sec-investments").checked:false,
+        reports:$("ma-sec-reports")?$("ma-sec-reports").checked:false
       }
     };
     save();
     updateMemberAccessUI();
   };
-  ["ma-enabled","ma-sec-txAdd","ma-sec-txList","ma-sec-budgets","ma-sec-accounts","ma-sec-savings","ma-sec-investments","ma-sec-reports"].forEach(id=>{
+  ["ma-enabled","ma-sec-sum","ma-sec-txAdd","ma-sec-accountsRo","ma-sec-budgetsRo","ma-sec-goalsRo","ma-sec-rem","ma-sec-cat","ma-sec-txList","ma-sec-investments","ma-sec-reports"].forEach(id=>{
     const el=$(id);if(el)el.onchange=saveMA;
   });
   if($("ma-copy-btn")){
@@ -795,7 +841,7 @@ function renderLedger(){
     return `<tr><td>${x.d}</td><td>${esc(x.cat)}</td><td>${esc(x.n||"")}</td><td class="n pos">${x.t==="v"?fmt(x.a,x.c):""}</td><td class="n">${x.t==="c"?fmt(x.a,x.c):""}</td><td class="n ${run[x.c]>=0?"pos":"neg"}">${fmt(Math.round(run[x.c]*100)/100,x.c)}</td><td><button class="ed" data-id="${x.id}" title="Editează">✎</button><button class="xl" data-id="${x.id}" title="Șterge">×</button></td></tr>`;
   }).reverse();
   const sum=Object.keys(tot).sort().map(c=>`<div><span>Total ${c}</span><b>+${fmt(tot[c].v,c)} / −${fmt(tot[c].c,c)}</b></div>`).join("");
-  el.innerHTML=`<h2>Evidență: ${esc(R?rowName(R):"Alte conturi")}</h2>`+(R?`<div class="row" style="margin-bottom:8px;align-items:flex-end"><label>Sold inițial (${R.cur})<input id="led-open" type="number" step="0.01" inputmode="decimal" value="${R.open||""}" placeholder="0"></label></div>`:"")+(items.length?`<div class="scroll"><table><tr><th>Data</th><th>Categorie</th><th>Notă</th><th class="n">Venit</th><th class="n">Cheltuială</th><th class="n">Sold</th><th></th></tr>${rows.join("")}</table></div><div class="sum">${sum}</div>`:'<span class="mut">Nicio tranzacție pe acest cont.</span>')+`<div class="row" style="margin-top:8px"><button class="sec" id="led-x">Închide</button></div>`;
+  el.innerHTML=`<h2>Evidență: ${esc(R?rowName(R):"Alte conturi")}</h2>`+(R?`<div class="row" id="led-open-wrap" style="margin-bottom:8px;align-items:flex-end"><label>Sold inițial (${R.cur})<input id="led-open" type="number" step="0.01" inputmode="decimal" value="${R.open||""}" placeholder="0"></label></div>`:"")+(items.length?`<div class="scroll"><table><tr><th>Data</th><th>Categorie</th><th>Notă</th><th class="n">Venit</th><th class="n">Cheltuială</th><th class="n">Sold</th><th></th></tr>${rows.join("")}</table></div><div class="sum">${sum}</div>`:'<span class="mut">Nicio tranzacție pe acest cont.</span>')+`<div class="row" style="margin-top:8px"><button class="sec" id="led-x">Închide</button></div>`;
   $("led-x").onclick=()=>{ledAcc=null;renderLedger()};
   if(R){$("led-open").onchange=()=>{R.open=num($("led-open").value);save();render()}}
 }
