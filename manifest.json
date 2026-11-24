@@ -3,6 +3,7 @@
   "short_name": "Finanțe",
   "description": "Aplicație pentru gestionarea bugetului și finanțelor familiei",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#1d6f5c",

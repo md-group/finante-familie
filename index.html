@@ -577,7 +577,20 @@ const SUPABASE_URL = "https://mhewhrvnimstlgwssxej.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oZXdocnZuaW1zdGxnd3NzeGVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTg5NzUsImV4cCI6MjExMDc3NDk3NX0.axYhshoQAG4HVHLUbcINHOOdEIYdRHgGWSkAcz2GIUg";
 
 const urlParams = new URLSearchParams(window.location.search);
-const isMemberMode = urlParams.has("acces") || urlParams.has("membru");
+let isMemberMode = false;
+
+if (urlParams.get("acces") === "admin" || urlParams.has("admin")) {
+  try { localStorage.removeItem("finante_app_role"); } catch(e) {}
+  isMemberMode = false;
+} else if (urlParams.has("acces") || urlParams.has("membru")) {
+  try { localStorage.setItem("finante_app_role", "membru"); } catch(e) {}
+  isMemberMode = true;
+} else {
+  try {
+    isMemberMode = (localStorage.getItem("finante_app_role") === "membru");
+  } catch(e) {}
+}
+
 if(isMemberMode){
   document.body.classList.add("is-member");
 }
