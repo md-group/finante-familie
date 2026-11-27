@@ -436,7 +436,8 @@ const KEY="finante-familie-v1";
 const defMemberAccess=()=>({enabled:true,sections:{sum:true,txAdd:true,accountsRo:true,budgetsRo:true,goalsRo:true,rem:true,cat:true,txList:true,investments:false,reports:false}});
 let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()};
 try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.tx))S={tx:p.tx,bud:p.bud||{},sav:Array.isArray(p.sav)?p.sav:S.sav,rec:p.rec||S.rec,fx:p.fx||S.fx,fxMeta:p.fxMeta||null,eth:p.eth||{},accs:Array.isArray(p.accs)?p.accs:S.accs,tr:Array.isArray(p.tr)?p.tr:S.tr,cry:p.cry||S.cry,cryF:p.cryF||S.cryF,stk:p.stk||S.stk,stkF:p.stkF||S.stkF,px:p.px||S.px,cpx:p.cpx||S.cpx,bkAt:p.bkAt||null,hist:Array.isArray(p.hist)?p.hist:S.hist,goals:Array.isArray(p.goals)?p.goals:S.goals,ef:p.ef||S.ef,rem:Array.isArray(p.rem)?p.rem:S.rem,taxCry:p.taxCry||S.taxCry,memberAccess:p.memberAccess||defMemberAccess()}}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushMeta()}
+let currentUserRole=null;
+function save(){try{if(currentUserRole!=="member")localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushMeta()}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=(n,c)=>'<span class="amt">'+n.toLocaleString("ro-RO",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c+"</span>";
@@ -582,23 +583,25 @@ function renderNet(){
 const SUPABASE_URL = "https://mhewhrvnimstlgwssxej.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oZXdocnZuaW1zdGxnd3NzeGVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTg5NzUsImV4cCI6MjExMDc3NDk3NX0.axYhshoQAG4HVHLUbcINHOOdEIYdRHgGWSkAcz2GIUg";
 
+function setMemberMode(active){
+  isMemberMode=!!active;
+  document.body.classList.toggle("is-member",isMemberMode);
+  try{
+    if(isMemberMode)localStorage.setItem("finante_app_role","membru");
+    else localStorage.removeItem("finante_app_role");
+  }catch(e){}
+}
 const urlParams = new URLSearchParams(window.location.search);
 let isMemberMode = false;
 
 if (urlParams.get("acces") === "admin" || urlParams.has("admin")) {
-  try { localStorage.removeItem("finante_app_role"); } catch(e) {}
-  isMemberMode = false;
+  setMemberMode(false);
 } else if (location.pathname.replace(/\/$/,"")==="/membru" || urlParams.has("acces") || urlParams.has("membru")) {
-  try { localStorage.setItem("finante_app_role", "membru"); } catch(e) {}
-  isMemberMode = true;
+  setMemberMode(true);
 } else {
   try {
-    isMemberMode = (localStorage.getItem("finante_app_role") === "membru");
+    setMemberMode(localStorage.getItem("finante_app_role") === "membru");
   } catch(e) {}
-}
-
-if(isMemberMode){
-  document.body.classList.add("is-member");
 }
 
 function getSecPerms(){
@@ -762,16 +765,22 @@ $("login-form").addEventListener("submit",async e=>{
 $("sign-out").addEventListener("click",async()=>{
   const {error}=await SB.auth.signOut({scope:"local"});
   if(error)console.error("Supabase sign out error",error);
+  try{localStorage.removeItem(KEY);localStorage.removeItem("finante_app_role");localStorage.removeItem(FLAG)}catch(e){}
   location.reload();
 });
+function setSyncStatus(msg){const st=$("sync");if(st)st.textContent=msg}
 function pushMeta(){
-  if(!SB||!metaReady)return;
+  if(!SB||!metaReady||currentUserRole==="member"||isMemberMode)return;
   metaDirty=true;clearTimeout(metaT);
   const id=metaT=setTimeout(async()=>{
     try{
       const stateObj={bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess()};
-      await SB.from("app_state").upsert({id:"state",data:stateObj,updated_at:new Date().toISOString()});
-    }catch(e){console.error("pushMeta error",e)}
+      const {error}=await SB.from("app_state").upsert({id:"state",data:stateObj,updated_at:new Date().toISOString()});
+      if(error)throw error;
+    }catch(e){
+      console.error("pushMeta error",e);
+      setSyncStatus("Eroare la salvarea setărilor în Supabase");
+    }
     finally{if(metaT===id)metaDirty=false}
   },600);
 }
@@ -780,7 +789,7 @@ document.addEventListener("focusout",()=>{if(rPend)setTimeout(()=>{const a=docum
 async function pushTx(x){
   if(!SB)return;
   try{
-    await SB.from("transactions").upsert({
+    const {error}=await SB.from("transactions").upsert({
       id:x.id,
       d:x.d,
       t:x.t,
@@ -790,21 +799,54 @@ async function pushTx(x){
       cat:x.cat,
       n:x.n||""
     });
-  }catch(e){console.error("pushTx error",e)}
+    if(error)throw error;
+  }catch(e){
+    console.error("pushTx error",e);
+    setSyncStatus("Eroare la salvarea tranzacției în Supabase");
+  }
 }
 async function delTx(id){
-  if(!SB)return;
+  if(!SB||currentUserRole==="member")return;
   try{
-    await SB.from("transactions").delete().eq("id",id);
-  }catch(e){console.error("delTx error",e)}
+    const {error}=await SB.from("transactions").delete().eq("id",id);
+    if(error)throw error;
+  }catch(e){
+    console.error("delTx error",e);
+    setSyncStatus("Eroare la ștergerea tranzacției în Supabase");
+  }
 }
 function addTx(o){S.tx.push(o);pushTx(o)}
+function applyStatePayload(m){
+  if(!m||typeof m!=="object")return;
+  S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;
+  S.accs=Array.isArray(m.accs)?m.accs:defAccs();
+  S.tr=Array.isArray(m.tr)?m.tr:[];
+  S.cry=Array.isArray(m.cry)?m.cry:[];
+  S.cryF=Array.isArray(m.cryF)?m.cryF:[{id:"cf1",plat:"Revolut X",amt:0}];
+  S.stk=Array.isArray(m.stk)?m.stk:[];
+  S.stkF=Array.isArray(m.stkF)?m.stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}];
+  S.px=Array.isArray(m.px)?m.px:[];
+  S.cpx=Array.isArray(m.cpx)?m.cpx:[];
+  S.bkAt=m.bkAt||null;
+  S.hist=Array.isArray(m.hist)?m.hist:[];
+  S.goals=Array.isArray(m.goals)?m.goals:[];
+  S.ef=m.ef||{months:6,src:null};
+  S.rem=Array.isArray(m.rem)?m.rem:[];
+  S.taxCry=m.taxCry||"";
+  S.bud=m.bud||{};
+  S.rec=m.rec||{amt:0,cur:"RON",acc:"Cash",day:1};
+  S.sav=Array.isArray(m.sav)?m.sav:[];
+  S.memberAccess=m.memberAccess||defMemberAccess();
+  if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
+  if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
+  migrate();
+  if(currentUserRole!=="member"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+}
 
 (async()=>{
-  const st=$("sync");
   if(!window.supabase||!window.supabase.createClient){
     showAuth("Nu s-a încărcat serviciul de autentificare. Reîncarcă pagina.");
-    if(st)st.textContent="Date salvate local";
+    setSyncStatus("Date salvate local");
     return;
   }
   try{
@@ -816,87 +858,113 @@ function addTx(o){S.tx.push(o);pushTx(o)}
     SB.auth.onAuthStateChange((event,session)=>{
       if(event==="SIGNED_OUT"||!session)showAuth();
     });
-    if(st)st.textContent="Se conectează la Supabase…";
+    setSyncStatus("Se conectează la Supabase…");
 
-    // 1. Initial transactions load
-    const {data:txData,error:txErr}=await SB.from("transactions").select("*");
-    if(txErr)throw txErr;
+    // 0. Resolve server-enforced family role
+    const {data:roleRow,error:roleErr}=await SB.from("family_members").select("role").eq("user_id",sessionData.session.user.id).maybeSingle();
+    if(!roleErr&&roleRow&&roleRow.role){
+      currentUserRole=roleRow.role;
+      if(currentUserRole==="member"){
+        setMemberMode(true);
+        try{localStorage.removeItem(KEY)}catch(e){}
+        S.tx=[];S.sav=[];S.cry=[];S.stk=[];S.hist=[];
+        initMemberAdminEvents();
+      }
+    }
 
-    let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}
-    if(!done&&LOCAL.length>0){
-      const existingIds=new Set((txData||[]).map(x=>x.id));
-      for(const lx of LOCAL){
-        if(!existingIds.has(lx.id)){
-          txData.push(lx);
-          await pushTx(lx);
+    const loadTransactions=async()=>{
+      const {data:txData,error:txErr}=await SB.from("transactions").select("*");
+      if(txErr){
+        if(currentUserRole==="member"){S.tx=[];return}
+        throw txErr;
+      }
+      if(currentUserRole!=="member"){
+        let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}
+        if(!done&&LOCAL.length>0){
+          const existingIds=new Set((txData||[]).map(x=>x.id));
+          for(const lx of LOCAL){
+            if(!existingIds.has(lx.id)){
+              txData.push(lx);
+              await pushTx(lx);
+            }
+          }
+          try{localStorage.setItem(FLAG,"1")}catch(e){}
         }
       }
-      try{localStorage.setItem(FLAG,"1")}catch(e){}
-    }
-
-    if(txData&&txData.length>0){
-      S.tx=txData.map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      S.tx=(txData||[]).map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
+      if(currentUserRole!=="member"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
       safeRender();
-    }
+    };
 
-    // 2. Initial state load
-    const {data:stateRow,error:stErr}=await SB.from("app_state").select("data").eq("id","state").maybeSingle();
-    if(!stErr&&stateRow&&stateRow.data){
-      const m=stateRow.data;
-      S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;
-      if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
-      if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
-      S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;S.memberAccess=m.memberAccess||defMemberAccess();
-      migrate();
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-      metaReady=true;
-      applyMemberPermissions();updateMemberAccessUI();
-      safeRender();
-      if(!fxTried){fxTried=true;fxUpdate(false)}
-    }else{
-      metaReady=true;
-      pushMeta();
-    }
+    const loadState=async()=>{
+      if(currentUserRole==="member"){
+        const {data:rpcState,error:rpcErr}=await SB.rpc("get_member_state");
+        if(rpcErr)throw rpcErr;
+        applyStatePayload(rpcState||{});
+        metaReady=true;
+        applyMemberPermissions();updateMemberAccessUI();
+        safeRender();
+        return;
+      }
+      const {data:stateRow,error:stErr}=await SB.from("app_state").select("data").eq("id","state").maybeSingle();
+      if(!stErr&&stateRow&&stateRow.data){
+        applyStatePayload(stateRow.data);
+        metaReady=true;
+        applyMemberPermissions();updateMemberAccessUI();
+        safeRender();
+        if(!fxTried){fxTried=true;fxUpdate(false)}
+      }else{
+        metaReady=true;
+        pushMeta();
+      }
+    };
 
-    if(st)st.textContent="Sincronizat cu Supabase ☁️";
+    // 1. Initial transactions & state load
+    await loadTransactions();
+    await loadState();
+    setSyncStatus("Sincronizat cu Supabase ☁️");
 
-    // 3. Realtime subscriptions
+    // 2. Realtime subscriptions
     SB.channel("rt-tx")
       .on("postgres_changes",{event:"*",schema:"public",table:"transactions"},payload=>{
         if(payload.eventType==="INSERT"){
           const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
-          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender()}
+          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);if(currentUserRole!=="member"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}safeRender()}
         }else if(payload.eventType==="UPDATE"){
           const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
           const idx=S.tx.findIndex(x=>x.id===row.id);
-          if(idx!==-1){S.tx[idx]=row;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender()}
+          if(idx!==-1){S.tx[idx]=row;if(currentUserRole!=="member"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}safeRender()}
         }else if(payload.eventType==="DELETE"){
           S.tx=S.tx.filter(x=>x.id!==payload.old.id);
-          try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender();
+          if(currentUserRole!=="member"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}safeRender();
         }
       })
       .subscribe();
 
-    SB.channel("rt-state")
-      .on("postgres_changes",{event:"*",schema:"public",table:"app_state",filter:"id=eq.state"},payload=>{
-        if(metaDirty)return;
-        if(payload.new&&payload.new.data){
-          const m=payload.new.data;
-          S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;S.accs=Array.isArray(m.accs)?m.accs:S.accs;S.tr=Array.isArray(m.tr)?m.tr:S.tr;S.cry=m.cry||S.cry;S.cryF=m.cryF||S.cryF;S.stk=m.stk||S.stk;S.stkF=m.stkF||S.stkF;S.px=m.px||S.px;S.cpx=m.cpx||S.cpx;S.bkAt=m.bkAt||S.bkAt;S.hist=Array.isArray(m.hist)?m.hist:S.hist;S.goals=Array.isArray(m.goals)?m.goals:S.goals;S.ef=m.ef||S.ef;S.rem=Array.isArray(m.rem)?m.rem:S.rem;S.taxCry=m.taxCry||S.taxCry;
-          if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
-          if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
-          S.bud=m.bud||{};S.rec=m.rec||S.rec;if(Array.isArray(m.sav))S.sav=m.sav;S.memberAccess=m.memberAccess||defMemberAccess();
-          migrate();
-          try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-          applyMemberPermissions();updateMemberAccessUI();
-          safeRender();
-        }
-      })
-      .subscribe();
+    if(currentUserRole==="member"){
+      SB.channel("rt-state-version")
+        .on("postgres_changes",{event:"*",schema:"public",table:"app_state_version",filter:"id=eq.state"},async()=>{
+          try{
+            await loadState();
+            await loadTransactions();
+          }catch(e){console.error("Member realtime refresh error",e)}
+        })
+        .subscribe();
+    }else{
+      SB.channel("rt-state")
+        .on("postgres_changes",{event:"*",schema:"public",table:"app_state",filter:"id=eq.state"},payload=>{
+          if(metaDirty)return;
+          if(payload.new&&payload.new.data){
+            applyStatePayload(payload.new.data);
+            applyMemberPermissions();updateMemberAccessUI();
+            safeRender();
+          }
+        })
+        .subscribe();
+    }
   }catch(err){
     console.error("Supabase sync error:",err);
-    if(st)st.textContent="Eroare conexiune Supabase; folosim date locale";
+    setSyncStatus("Eroare conexiune Supabase; folosim date locale");
   }
 })();
 
