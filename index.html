@@ -438,6 +438,7 @@ const defMemberAccess=()=>({enabled:true,sections:{sum:true,txAdd:true,accountsR
 let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()};
 try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.tx))S={tx:p.tx,bud:p.bud||{},sav:Array.isArray(p.sav)?p.sav:S.sav,rec:p.rec||S.rec,fx:p.fx||S.fx,fxMeta:p.fxMeta||null,eth:p.eth||{},accs:Array.isArray(p.accs)?p.accs:S.accs,tr:Array.isArray(p.tr)?p.tr:S.tr,cry:p.cry||S.cry,cryF:p.cryF||S.cryF,stk:p.stk||S.stk,stkF:p.stkF||S.stkF,px:p.px||S.px,cpx:p.cpx||S.cpx,bkAt:p.bkAt||null,hist:Array.isArray(p.hist)?p.hist:S.hist,goals:Array.isArray(p.goals)?p.goals:S.goals,ef:p.ef||S.ef,rem:Array.isArray(p.rem)?p.rem:S.rem,taxCry:p.taxCry||S.taxCry,memberAccess:p.memberAccess||defMemberAccess()}}}catch(e){}
 let currentUserRole=null;
+let metaVersion=0,lastSyncedMeta={};
 function save(){try{if(currentUserRole!=="member")localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushMeta()}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -770,17 +771,40 @@ $("sign-out").addEventListener("click",async()=>{
   location.reload();
 });
 function setSyncStatus(msg){const st=$("sync");if(st)st.textContent=msg}
+function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess()}}
+function jsonEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function changedMeta(payload){const changes={};Object.keys(payload).forEach(k=>{if(!jsonEqual(payload[k],lastSyncedMeta[k]))changes[k]=payload[k]});return changes}
 function pushMeta(){
   if(!SB||!metaReady||currentUserRole==="member"||isMemberMode)return;
   metaDirty=true;clearTimeout(metaT);
   const id=metaT=setTimeout(async()=>{
     try{
-      const stateObj={bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess()};
-      const {error}=await SB.from("app_state").upsert({id:"state",data:stateObj,updated_at:new Date().toISOString()});
-      if(error)throw error;
+      const stateObj=statePayload(),changes=changedMeta(stateObj);
+      if(!Object.keys(changes).length)return;
+      const {data:nextVersion,error}=await SB.rpc("patch_app_state",{changes:changes,expected_version:metaVersion});
+      if(error){
+        if(error.message==="app_state_conflict"){
+          const {data:latest,error:loadError}=await SB.from("app_state").select("data,version").eq("id","state").maybeSingle();
+          if(loadError)throw loadError;
+          if(latest){
+            applyStatePayload(latest.data||{});
+            Object.keys(changes).forEach(k=>{S[k]=changes[k]});
+            lastSyncedMeta=latest.data||{};
+            metaVersion=Number(latest.version)||0;
+            try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+            safeRender();
+          }
+          setSyncStatus("Setările s-au schimbat pe alt dispozitiv. Modificarea ta rămâne aici; salveaz-o din nou.");
+          return;
+        }
+        throw error;
+      }
+      metaVersion=Number(nextVersion)||metaVersion+1;
+      lastSyncedMeta=stateObj;
+      setSyncStatus("Sincronizat cu Supabase ☁️");
     }catch(e){
       console.error("pushMeta error",e);
-      setSyncStatus("Eroare la salvarea setărilor în Supabase");
+      setSyncStatus("Eroare la salvarea setărilor în Supabase. Modificarea rămâne doar pe acest dispozitiv.");
     }
     finally{if(metaT===id)metaDirty=false}
   },600);
@@ -801,9 +825,10 @@ async function pushTx(x){
       n:x.n||""
     });
     if(error)throw error;
+    setSyncStatus("Sincronizat cu Supabase ☁️");
   }catch(e){
     console.error("pushTx error",e);
-    setSyncStatus("Eroare la salvarea tranzacției în Supabase");
+    setSyncStatus("Eroare la salvarea tranzacției în Supabase. Modificarea rămâne doar pe acest dispozitiv.");
   }
 }
 async function delTx(id){
@@ -811,9 +836,10 @@ async function delTx(id){
   try{
     const {error}=await SB.from("transactions").delete().eq("id",id);
     if(error)throw error;
+    setSyncStatus("Sincronizat cu Supabase ☁️");
   }catch(e){
     console.error("delTx error",e);
-    setSyncStatus("Eroare la ștergerea tranzacției în Supabase");
+    setSyncStatus("Eroare la ștergerea tranzacției în Supabase. Tranzacția rămâne salvată în Supabase.");
   }
 }
 function addTx(o){S.tx.push(o);pushTx(o)}
@@ -907,9 +933,11 @@ function applyStatePayload(m){
         safeRender();
         return;
       }
-      const {data:stateRow,error:stErr}=await SB.from("app_state").select("data").eq("id","state").maybeSingle();
+      const {data:stateRow,error:stErr}=await SB.from("app_state").select("data,version").eq("id","state").maybeSingle();
       if(!stErr&&stateRow&&stateRow.data){
         applyStatePayload(stateRow.data);
+        lastSyncedMeta=stateRow.data||{};
+        metaVersion=Number(stateRow.version)||0;
         metaReady=true;
         applyMemberPermissions();updateMemberAccessUI();
         safeRender();
@@ -957,6 +985,8 @@ function applyStatePayload(m){
           if(metaDirty)return;
           if(payload.new&&payload.new.data){
             applyStatePayload(payload.new.data);
+            lastSyncedMeta=payload.new.data||{};
+            metaVersion=Number(payload.new.version)||metaVersion;
             applyMemberPermissions();updateMemberAccessUI();
             safeRender();
           }

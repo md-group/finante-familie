@@ -21,7 +21,9 @@ The app sign-in accepts existing Supabase email/password accounts and keeps the 
 
 Both signed-in family accounts access the same shared rows and app state. The current member-link permissions remain UI-only; database access is granted to either family account. Avoid opening public sign-up while these policies grant access to all authenticated users.
 
-The live project currently has no migration history. Its `transactions` and `app_state` tables are in the `supabase_realtime` publication. The Supabase CLI project link is set in `supabase/config.toml`. Install the CLI, then capture the live schema as the initial migration:
+The migration history starts with `supabase/migrations/20261128000100_app_state_conflict_protection.sql`. Apply it after `SECURE_FAMILY_ACCESS.sql` and before deploying the frontend that calls `patch_app_state`. It adds an optimistic revision to `app_state` and an RPC that merges only the top-level state sections changed by the caller.
+
+The initial live schema predates the repository migration history. Its `transactions` and `app_state` tables are in the `supabase_realtime` publication. The Supabase CLI project link is set in `supabase/config.toml`. Install the CLI, then capture and commit the remaining live schema as a reviewed baseline migration:
 
 ```sh
 supabase login
