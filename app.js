@@ -4,14 +4,22 @@ import { createMemberAccess } from "/modules/member-access.js";
 import { createReports } from "/modules/reports.js";
 import { createBackup } from "/modules/backup.js";
 import { createInvestments } from "/modules/investments.js";
+import { createDefaultUtilities, normalizeUtilities, createUtilities } from "/modules/utilities.js";
 import { readLocalState, writeLocalState } from "/modules/local-state.js";
 import { quoteCsvText } from "/modules/csv.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 let localStateIssue="",lastSyncMessage="";
-let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()};
+let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),utilities:createDefaultUtilities()};
 const localCache=readLocalState(KEY,S);
 S=localCache.state;
+try{
+  S.utilities=normalizeUtilities(S.utilities??createDefaultUtilities());
+}catch(error){
+  console.warn("Local utilities state could not be loaded:",error);
+  S.utilities=createDefaultUtilities();
+  localStateIssue="Datele secțiunii Chirie, utilități și consum sunt invalide; se încearcă restaurarea din Supabase";
+}
 if(localCache.error){
   console.warn("Local state cache could not be loaded:",localCache.error);
   localStateIssue=localCache.reason==="invalid"
@@ -100,7 +108,7 @@ function render(){
   $("list").innerHTML=L.length?listHTML(L):'<span class="mut">Nicio tranzacție.</span>';
   document.querySelectorAll("button.x").forEach(b=>b.onclick=()=>{if(armed(b)){delTx(b.dataset.id);S.tx=S.tx.filter(x=>x.id!==b.dataset.id);save();render()}});
 
-  renderSav();renderReports();renderLedger();renderCat();renderInv();renderAlerts();renderGoals();renderEF();renderRem();renderCatsEst();
+  renderSav();renderReports();renderLedger();renderCat();renderInv();renderAlerts();renderGoals();renderEF();renderRem();renderCatsEst();renderUtilities();
   applyMemberPermissions();updateMemberAccessUI();
 }
 
@@ -122,6 +130,9 @@ $("sv-add").onclick=()=>{
 
 
 const memberAccess = createMemberAccess({ S, $, defMemberAccess, save });
+const { renderUtilities } = createUtilities({
+  S, $, save, uid, esc, isAdmin: () => currentUserRole === "admin"
+});
 const {
   setMemberMode,
   getSecPerms,
@@ -177,7 +188,7 @@ function persistLocalState(){
   }
   if(lastSyncMessage)setSyncStatus(lastSyncMessage);
 }
-function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess()}}
+function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess(),utilities:S.utilities}}
 function jsonEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function changedMeta(payload){const changes={};Object.keys(payload).forEach(k=>{if(!jsonEqual(payload[k],lastSyncedMeta[k]))changes[k]=payload[k]});return changes}
 function pushMeta(){
@@ -272,6 +283,7 @@ function applyStatePayload(m){
   S.rec=m.rec||{amt:0,cur:"RON",acc:"Cash",day:1};
   S.sav=Array.isArray(m.sav)?m.sav:[];
   S.memberAccess=m.memberAccess||defMemberAccess();
+  if(currentUserRole==="admin"&&m.utilities!==undefined)S.utilities=normalizeUtilities(m.utilities);
   if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
   if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
   migrate();
@@ -320,7 +332,8 @@ function applyStatePayload(m){
         cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],
         stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],
         bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],
-        rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()
+        rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),
+        utilities:createDefaultUtilities()
       });
       initMemberAdminEvents();
     }
@@ -487,7 +500,7 @@ $("reset-go").onclick=async()=>{
     accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],
     stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],
     px:[],cpx:[],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",
-    memberAccess:defMemberAccess()
+    memberAccess:defMemberAccess(),utilities:createDefaultUtilities()
   };
   try{
     if(!SB)throw new Error("supabase_unavailable");
@@ -499,6 +512,7 @@ $("reset-go").onclick=async()=>{
     S.hist=resetState.hist;S.goals=resetState.goals;S.ef=resetState.ef;S.rem=resetState.rem;
     S.taxCry=resetState.taxCry;S.accs=resetState.accs;S.tr=resetState.tr;S.cryF=resetState.cryF;
     S.stkF=resetState.stkF;S.sav=resetState.sav;S.memberAccess=resetState.memberAccess;
+    S.utilities=resetState.utilities;
     metaVersion=Number(nextVersion)||metaVersion+1;
     lastSyncedMeta=resetState;
     persistLocalState();

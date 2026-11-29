@@ -1,7 +1,7 @@
 const ARRAY_FIELDS = [
   "accs", "tr", "cry", "cryF", "stk", "stkF", "px", "cpx", "hist", "goals", "rem", "sav"
 ];
-const OBJECT_FIELDS = ["bud", "fx", "eth", "rec", "ef", "memberAccess"];
+const OBJECT_FIELDS = ["bud", "fx", "eth", "rec", "ef", "memberAccess", "utilities"];
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);

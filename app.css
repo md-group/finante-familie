@@ -116,3 +116,17 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
   -webkit-appearance: none !important;
   margin: 0 !important;
 }
+#sec-utilities .utility-controls{align-items:flex-end;margin-bottom:8px}
+#sec-utilities .utility-domain-name{flex:1 1 180px}
+#sec-utilities .utility-domain-name input{height:40px}
+#sec-utilities .utility-index-option{flex-direction:row;align-items:center;align-self:flex-end;height:40px;color:var(--tx);font-size:14px}
+#sec-utilities .utility-index-option input,#sec-utilities input[type=checkbox]{width:auto}
+#sec-utilities .utilities-summary{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:6px 0 12px}
+#sec-utilities .utilities-summary label{min-width:170px}
+#sec-utilities .utilities-summary input{height:38px}
+#sec-utilities #utilities-status{min-height:0;margin-top:4px}
+#sec-utilities #utilities-status:empty{display:none}
+#sec-utilities th[colspan] span{vertical-align:middle}
+#sec-utilities button.utility-domain-delete{background:transparent;color:var(--er);border:0;padding:2px 6px;font-size:16px;vertical-align:middle}
+#sec-utilities input.utility-cell[type=number]{width:100px;padding:4px 6px}
+#sec-utilities input.utility-cell[type=checkbox]{min-width:18px;height:18px}

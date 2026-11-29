@@ -276,13 +276,26 @@
   <p class="mut" style="margin:12px 0 0;font-size:12px">Orice modificare bifată mai sus se salvează automat în Supabase și se actualizează pe telefonul celuilalt membru în timp real, fără a schimba link-ul.</p>
 </section>
 
+<section class="card" id="sec-utilities" hidden>
+  <h2>Chirie, utilități și consum</h2>
+  <div class="row utility-controls">
+    <label class="utility-domain-name">Domeniu<input id="utility-domain-name" maxlength="100" placeholder="Ex.: Electricitate"></label>
+    <label class="utility-index-option"><input type="checkbox" id="utility-domain-index"> Are index</label>
+    <button type="button" id="utility-domain-add">Adaugă domeniu</button>
+    <button type="button" class="sec" id="utility-row-add">Adaugă rând</button>
+  </div>
+  <div id="utilities-status" class="mut" role="status" aria-live="polite"></div>
+  <div id="utilities-summary" class="utilities-summary"></div>
+  <div id="utilities-table" class="scroll"></div>
+</section>
+
 <section class="card" data-col="Arată" id="sec-data">
   <h2>Date</h2>
   <div class="row">
     <button class="sec" id="exp">Exportă CSV</button>
     <label style="flex-direction:row;align-items:center;gap:8px">Importă CSV<input type="file" id="imp" accept=".csv,text/csv"></label>
   </div>
-  <p class="mut" style="margin:8px 0 0">Datele se sincronizează între dispozitivele deschise cu același cont Claude. CSV-ul conține doar tranzacțiile; copia completă conține tot (tranzacții, economii, investiții, bugete, cursuri).</p>
+  <p class="mut" style="margin:8px 0 0">Datele se sincronizează între dispozitivele deschise cu același cont Claude. CSV-ul conține doar tranzacțiile; copia completă conține tot (tranzacții, economii, investiții, bugete, cursuri și tabelul de chirie/utilități).</p>
   <h2 style="margin:16px 0 8px;font-size:15px">Copie de rezervă completă</h2>
   <div class="row"><button id="bk-exp">Exportă copia completă</button><label style="flex-direction:row;align-items:center;gap:8px">Importă copia completă<input type="file" id="bk-file" accept=".json,application/json"></label></div>
   <div id="bk-last" class="mut" style="margin-top:8px"></div>
@@ -291,7 +304,7 @@
   <details style="margin-top:8px"><summary class="mut">Lipește conținutul în loc de fișier</summary><textarea id="bk-text" rows="5" style="width:100%;margin-top:6px"></textarea><div class="row" style="margin-top:6px"><button class="sec" id="bk-paste">Verifică conținutul</button></div></details>
   <div class="row" style="margin-top:12px"><button class="sec" id="reset" style="color:var(--er);border-color:var(--er)">Resetează tot</button></div>
   <div id="reset-box" style="display:none;margin-top:10px">
-    <p class="neg" style="margin:0 0 8px">Se șterg toate tranzacțiile, economiile, bugetele și cursurile, pe toate dispozitivele, fără posibilitate de anulare. Exportă mai întâi un CSV, dacă vrei o copie.</p>
+    <p class="neg" style="margin:0 0 8px">Se șterg toate tranzacțiile, economiile, bugetele, cursurile și tabelul de chirie/utilități, pe toate dispozitivele, fără posibilitate de anulare. Exportă mai întâi copia completă, dacă vrei să păstrezi toate datele.</p>
     <div class="row"><input id="reset-txt" placeholder="Scrie ȘTERGE"><button id="reset-go" style="background:var(--er);border-color:var(--er)">Confirmă resetarea</button><button class="sec" id="reset-no">Anulează</button></div>
     <span class="mut" id="reset-msg"></span>
   </div>

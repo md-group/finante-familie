@@ -44,7 +44,7 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
     const disEl = $("member-disabled-banner");
     if (ma.enabled === false) {
       if (disEl) disEl.style.display = "";
-      ["sec-sum", "sec-add", "sec-accounts", "sec-budgets", "sec-networth", "sec-savings", "sec-goals", "sec-ef", "sec-rem", "sec-crypto", "sec-stocks", "sec-cat", "sec-rep-inc", "sec-rep-exp", "sec-rep-net", "sec-list", "sec-data", "sec-member-admin"].forEach(id => {
+      ["sec-sum", "sec-add", "sec-accounts", "sec-budgets", "sec-networth", "sec-savings", "sec-goals", "sec-ef", "sec-rem", "sec-crypto", "sec-stocks", "sec-cat", "sec-rep-inc", "sec-rep-exp", "sec-rep-net", "sec-list", "sec-utilities", "sec-data", "sec-member-admin"].forEach(id => {
         const el = $(id);
         if (el) el.style.display = "none";
       });
@@ -72,6 +72,7 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
     setV("sec-networth", false);
     setV("sec-savings", false);
     setV("sec-ef", false);
+    setV("sec-utilities", false);
     setV("sec-data", false);
     setV("sec-member-admin", false);
   }
@@ -111,8 +112,10 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
     if (isMemberMode) {
       const elAdmin = $("sec-member-admin");
       const elData = $("sec-data");
+      const elUtilities = $("sec-utilities");
       if (elAdmin) elAdmin.style.display = "none";
       if (elData) elData.style.display = "none";
+      if (elUtilities) elUtilities.style.display = "none";
       const h1 = document.querySelector("header h1");
       if (h1 && !document.getElementById("ma-badge")) {
         h1.insertAdjacentHTML("beforeend", ' <span id="ma-badge" style="background:var(--ac);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;vertical-align:middle">Membru familie</span>');

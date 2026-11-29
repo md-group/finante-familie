@@ -1,3 +1,5 @@
+import { createDefaultUtilities, normalizeUtilities } from "/modules/utilities.js";
+
 export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate }) {
   function showMessage(text, isError) {
     const message = $("bk-msg");
@@ -48,7 +50,7 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
         tx: S.tx, bud: S.bud, fx: S.fx, fxMeta: S.fxMeta || {}, eth: S.eth || {},
         cry: S.cry, cryF: S.cryF, stk: S.stk, stkF: S.stkF, px: S.px, cpx: S.cpx,
         hist: S.hist, goals: S.goals, ef: S.ef, rem: S.rem, taxCry: S.taxCry,
-        sav: S.sav, accs: S.accs, tr: S.tr
+        sav: S.sav, accs: S.accs, tr: S.tr, utilities: S.utilities
       }
     };
   }
@@ -63,6 +65,14 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     }
     if (!value || value.app !== "finante-familie" || !value.data || !Array.isArray(value.data.tx)) return null;
     const data = value.data;
+    let utilities;
+    try {
+      utilities = data.utilities === undefined
+        ? createDefaultUtilities()
+        : normalizeUtilities(data.utilities);
+    } catch {
+      return null;
+    }
     const arrayOrEmpty = input => Array.isArray(input) ? input : [];
     const transactions = [];
     let invalidTransactions = 0;
@@ -108,7 +118,8 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
       taxCry: data.taxCry || "",
       sav: arrayOrEmpty(data.sav),
       accs: Array.isArray(data.accs) ? data.accs : defAccs(),
-      tr: Array.isArray(data.tr) ? data.tr : []
+      tr: Array.isArray(data.tr) ? data.tr : [],
+      utilities
     };
   }
 
@@ -122,6 +133,7 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     $("bk-conf-t").textContent = "Copia conține " + backup.tx.length + " tranzacții, "
       + backup.sav.length + " economii, " + backup.cry.length + " poziții crypto și "
       + backup.stk.length + " poziții în acțiuni"
+      + " și " + backup.utilities.domains.length + " domenii în tabelul de chirie/utilități"
       + (backup.bad ? " (" + backup.bad + " tranzacții invalide au fost ignorate)" : "")
       + ". Importul înlocuiește toate datele curente.";
     $("bk-conf").style.display = "";
@@ -177,6 +189,7 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     S.sav = backup.sav;
     S.accs = backup.accs;
     S.tr = backup.tr;
+    S.utilities = backup.utilities;
     migrate();
     $("fx-eur").value = S.fx.EUR || "";
     $("fx-usd").value = S.fx.USD || "";
