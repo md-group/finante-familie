@@ -1,7 +1,23 @@
--- Run in the Supabase SQL Editor after disabling public sign-ups
--- and creating the family accounts in Authentication > Users.
--- Enforces real admin/member role separation via RLS and a filtered RPC for members.
+-- Initial schema and access controls. Keep this before the incremental migrations.
 begin;
+
+create table if not exists public.transactions (
+  id text primary key,
+  d text not null,
+  t text not null,
+  a numeric not null,
+  c text not null,
+  acc text not null,
+  cat text not null,
+  n text default '',
+  created_at timestamptz default now()
+);
+
+create table if not exists public.app_state (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
 
 -- 1. Family roles table (source of truth for admin vs member)
 create table if not exists public.family_members (
@@ -20,13 +36,6 @@ create policy "Users can read own family role"
   for select
   to authenticated
   using ((select auth.uid()) = user_id);
-
--- Seed the two family accounts (idempotent)
-insert into public.family_members (user_id, role)
-values
-  ('37fc37fa-ea6f-42b4-bffd-30ecc5d1db22', 'admin'),
-  ('8a0e578e-02bb-4372-90c9-6f120ba58679', 'member')
-on conflict (user_id) do update set role = excluded.role;
 
 -- 2. Track who created each transaction
 alter table public.transactions
@@ -59,9 +68,6 @@ create policy "Family members can read state version"
       where fm.user_id = (select auth.uid())
     )
   );
-
--- Already added to supabase_realtime; uncomment only on a fresh project:
--- alter publication supabase_realtime add table public.app_state_version;
 
 create or replace function public.bump_app_state_version()
 returns trigger
@@ -404,5 +410,26 @@ create policy "Member can insert transactions when allowed"
     and public.member_has_section('txAdd')
     and created_by = (select auth.uid())
   );
+
+do $$
+declare
+  table_name text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach table_name in array array['transactions', 'app_state', 'app_state_version']
+    loop
+      if not exists (
+        select 1
+        from pg_publication_tables
+        where pubname = 'supabase_realtime'
+          and schemaname = 'public'
+          and tablename = table_name
+      ) then
+        execute format('alter publication supabase_realtime add table public.%I', table_name);
+      end if;
+    end loop;
+  end if;
+end
+$$;
 
 commit;

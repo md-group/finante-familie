@@ -69,6 +69,7 @@ $("add").onclick=()=>{
 function monthTx(){const m=$("month").value;return S.tx.filter(x=>x.d.slice(0,7)===m)}
 const { showMessage: bkMsg, saveFile } = createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate });
 const { renderReports } = createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile });
+const TRANSACTION_PAGE_SIZE = 1000;
 
 function render(){
   const mt=monthTx();
@@ -324,10 +325,19 @@ function applyStatePayload(m){
     }
 
     const loadTransactions=async()=>{
-      const {data:txData,error:txErr}=await SB.from("transactions").select("*");
-      if(txErr){
-        if(currentUserRole==="member"){S.tx=[];return}
-        throw txErr;
+      const txData=[];
+      for(let from=0;;from+=TRANSACTION_PAGE_SIZE){
+        const {data:page,error:txErr}=await SB.from("transactions")
+          .select("*")
+          .order("id",{ascending:true})
+          .range(from,from+TRANSACTION_PAGE_SIZE-1);
+        if(txErr){
+          if(currentUserRole==="member"){S.tx=[];return}
+          throw txErr;
+        }
+        const rows=page||[];
+        txData.push(...rows);
+        if(rows.length<TRANSACTION_PAGE_SIZE)break;
       }
       if(currentUserRole==="admin"){
         let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}

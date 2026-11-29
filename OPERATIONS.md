@@ -8,30 +8,27 @@ The repository is connected to GitHub at `md-group/finante-familie` and to the V
 
 ## Supabase
 
-The browser app uses the project's public anon key and directly reads and writes `public.transactions` and `public.app_state`. The current production policies are documented as allowing the `public` role, so the database remains publicly accessible until the authenticated-access rollout is completed. The frontend member-link permissions are only a display control, not a security boundary. Never put a `service_role` key in the browser or Git.
+The browser app uses the project's public anon key and reads/writes `public.transactions` and `public.app_state` through authenticated Supabase sessions. Row-level security restricts access to family accounts. Member-link permissions are also enforced by database policies and RPCs; they are not only a display control. Never put a `service_role` key in the browser or Git.
 
-### Private family access rollout
+### Schema and migrations
 
-The app sign-in accepts existing Supabase email/password accounts and keeps the browser session persistent. It has no public sign-up flow. Before deploying that code:
+`supabase/migrations/20261127000100_initial_family_schema.sql` is the reproducible baseline: it creates the application tables, RLS policies, functions, triggers, and Realtime publication entries. Later files apply incremental changes. Do not run the old one-off setup SQL; it has been replaced by this baseline.
 
-1. In Supabase Authentication settings, turn off **Allow new users to sign up**. Keep email/password sign-in enabled.
-2. Create the two family accounts under **Authentication → Users**. Do not enable public registration; only accounts created by an administrator should be able to sign in.
-3. Run `supabase/SECURE_FAMILY_ACCESS.sql` in the Supabase SQL Editor. It removes existing policies on `transactions` and `app_state`, revokes access from `anon`/`public`, and grants shared access to the `authenticated` role.
-4. Verify both family accounts can read and write, and an unauthenticated request cannot read either table. Only then deploy the auth-gated frontend.
+For a new Supabase project:
 
-Both signed-in family accounts access the same shared rows and app state. The current member-link permissions remain UI-only; database access is granted to either family account. Avoid opening public sign-up while these policies grant access to all authenticated users.
+1. Link the project and apply the migration chain with `supabase db push --remote`.
+2. In Authentication settings, keep public sign-ups disabled and create the family accounts.
+3. Replace the UUID placeholders in `supabase/SEED_FAMILY_MEMBERS.sql` with those accounts' Auth user IDs, then run that SQL once. User IDs are environment-specific and must not be stored in schema migrations.
 
-The migration history starts with `supabase/migrations/20261128000100_app_state_conflict_protection.sql`. Apply it after `SECURE_FAMILY_ACCESS.sql` and before deploying the frontend that calls `patch_app_state`. It adds an optimistic revision to `app_state` and an RPC that merges only the top-level state sections changed by the caller.
-
-The initial live schema predates the repository migration history. Its `transactions` and `app_state` tables are in the `supabase_realtime` publication. The Supabase CLI project link is set in `supabase/config.toml`. Install the CLI, then capture and commit the remaining live schema as a reviewed baseline migration:
+The existing production database already has the baseline schema and the three later migrations, but its migration history does not yet record the baseline. After reviewing the baseline against that database, reconcile its history without re-running the DDL:
 
 ```sh
-supabase login
-supabase link --project-ref mhewhrvnimstlgwssxej
-supabase db pull
+supabase migration repair --status applied 20261127000100 --remote
+supabase db push --remote --dry-run
 ```
 
-Review the generated migration and policies before committing. Future schema changes belong in migrations and can be applied with `supabase db push`. Do not replace the broad policies until the app has an authenticated family access flow: removing them now would break synchronization, while keeping them means financial data is accessible through the public API. The member-link UI is not a security boundary.
+The repair updates migration bookkeeping only. Review the dry-run output before any subsequent `supabase db push --remote`. Future schema changes belong in new migration files; do not edit migrations already applied to a database.
+Do not use `--include-all` against the existing production project before recording the baseline as applied; that would attempt to execute the initial schema migration against tables that already exist.
 
 ## Vercel
 
