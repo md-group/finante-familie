@@ -130,3 +130,5 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 #sec-utilities button.utility-domain-delete{background:transparent;color:var(--er);border:0;padding:2px 6px;font-size:16px;vertical-align:middle}
 #sec-utilities input.utility-cell[type=number]{width:100px;padding:4px 6px}
 #sec-utilities input.utility-cell[type=checkbox]{min-width:18px;height:18px}
+#sec-utilities th,#sec-utilities td{border-right:1px solid var(--bd)}
+#sec-utilities th:last-child,#sec-utilities td:last-child{border-right:0}
