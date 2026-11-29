@@ -32,7 +32,7 @@ Do not use `--include-all` against the existing production project before record
 
 ### Client-side sync and imports
 
-Transaction writes and deletions are stored in a per-user browser outbox until Supabase confirms them. The app retries pending operations when connectivity returns; users should keep the same browser profile until the sync status confirms completion. Browser-storage errors are surfaced in the sync status. Backup imports only report success after transaction changes and app settings are confirmed by Supabase. Utility-table periods are unique by month and year, and consumption is calculated against the nearest earlier period regardless of row order.
+Transaction writes and deletions are stored in a per-user browser outbox until Supabase confirms them. Where available, Web Locks serialize outbox updates and flushes across tabs; BroadcastChannel and storage events refresh other tabs. The app retries pending operations when connectivity returns. Users should keep the same browser profile until the sync status confirms completion. Browser-storage errors are surfaced in the sync status. Backup imports reject duplicate utility month/year periods; existing persisted utility data is preserved, and consumption is calculated against the nearest earlier period regardless of row order.
 
 ## Vercel
 

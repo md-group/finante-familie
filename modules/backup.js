@@ -69,7 +69,7 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     try {
       utilities = data.utilities === undefined
         ? createDefaultUtilities()
-        : normalizeUtilities(data.utilities);
+        : normalizeUtilities(data.utilities, { rejectDuplicatePeriods: true });
     } catch {
       return null;
     }

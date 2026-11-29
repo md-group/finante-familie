@@ -243,6 +243,22 @@ function pushMeta(immediate=false){
   return result;
 }
 function safeRender(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){rPend=true;return}render()}
+txOutbox.subscribe(()=>{
+  const updated=txOutbox.applyTo(S.tx);
+  if(JSON.stringify(updated)!==JSON.stringify(S.tx)){
+    S.tx=updated;
+    if(currentUserRole==="admin")persistLocalState();
+    safeRender();
+  }
+  if(txOutbox.getPendingCount()){
+    transactionSyncIssue="Există modificări nesincronizate dintr-o altă filă.";
+    setSyncStatus("Sincronizare tranzacții în așteptare");
+    scheduleTxRetry();
+  }else if(transactionSyncIssue==="Există modificări nesincronizate dintr-o altă filă."){
+    transactionSyncIssue="";
+    setSyncStatus("Sincronizat cu Supabase ☁️");
+  }
+});
 document.addEventListener("focusout",()=>{if(rPend)setTimeout(()=>{const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){rPend=false;render()}},60)});
 let txRetryTimer=null,txRetryDelay=1000;
 function scheduleTxRetry(){
@@ -296,9 +312,9 @@ window.addEventListener("online",()=>{
   flushTxOutbox();
 });
 async function enqueueTxOperation(action,transaction){
-  const queued=action==="delete"
+  const queued=await (action==="delete"
     ?txOutbox.enqueueDelete(transaction)
-    :txOutbox.enqueueUpsert(transaction);
+    :txOutbox.enqueueUpsert(transaction));
   if(!queued.ok){
     console.error("Transaction outbox persistence error:",queued.error);
     transactionSyncIssue=txOutbox.isBlocked()
@@ -375,7 +391,7 @@ function applyStatePayload(m){
     }
     currentUserRole=roleRow.role;
     currentUserId=sessionData.session.user.id;
-    const outboxLoad=txOutbox.load(currentUserId);
+    const outboxLoad=await txOutbox.load(currentUserId);
     if(!outboxLoad.ok){
       console.error("Transaction outbox load error:",outboxLoad.error);
       transactionSyncIssue=txOutbox.isBlocked()
@@ -443,7 +459,7 @@ function applyStatePayload(m){
           for(const lx of LOCAL){
             if(!existingIds.has(lx.id)){
               txData.push(lx);
-              const queued=txOutbox.enqueueUpsert(lx);
+              const queued=await txOutbox.enqueueUpsert(lx);
               if(!queued.ok){
                 console.error("Local transaction reconciliation queue error:",queued.error);
                 transactionSyncIssue="Tranzacțiile locale nu au putut fi puse în coada de sincronizare.";

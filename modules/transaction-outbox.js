@@ -40,11 +40,15 @@ function normalizeOperation(value) {
 
 export function createTransactionOutbox({ uid }) {
   let userKey = null;
+  let lockName = null;
   let entries = [];
   let loaded = false;
   let blocked = false;
   let storageError = null;
   let flushPromise = null;
+  let channel = null;
+  let storageListener = null;
+  const listeners = new Set();
 
   function getStorage() {
     try {
@@ -55,7 +59,21 @@ export function createTransactionOutbox({ uid }) {
     }
   }
 
-  function persist() {
+  function withLock(callback) {
+    const locks = globalThis.navigator?.locks;
+    return locks?.request
+      ? locks.request(lockName, callback)
+      : Promise.resolve().then(callback);
+  }
+
+  function withFlushLock(callback) {
+    const locks = globalThis.navigator?.locks;
+    return locks?.request
+      ? locks.request(lockName + ":flush", callback)
+      : Promise.resolve().then(callback);
+  }
+
+  function persist(nextEntries = entries) {
     if (!userKey) return { ok: false, error: new Error("Transaction outbox has no user key") };
     const storage = getStorage();
     if (!storage) {
@@ -63,7 +81,7 @@ export function createTransactionOutbox({ uid }) {
       return { ok: false, error: storageError };
     }
     try {
-      storage.setItem(userKey, JSON.stringify(entries));
+      storage.setItem(userKey, JSON.stringify(nextEntries));
       storageError = null;
       return { ok: true, error: null };
     } catch (error) {
@@ -72,17 +90,11 @@ export function createTransactionOutbox({ uid }) {
     }
   }
 
-  function load(userId) {
-    userKey = OUTBOX_KEY_PREFIX + encodeURIComponent(userId);
-    entries = [];
-    loaded = true;
-    blocked = false;
-    storageError = null;
-
+  function readStoredEntries() {
     const storage = getStorage();
     if (!storage) {
       storageError ||= new Error("Local storage is unavailable");
-      return { ok: false, error: storageError };
+      return { ok: false, unavailable: true, error: storageError };
     }
     let serialized;
     try {
@@ -90,30 +102,103 @@ export function createTransactionOutbox({ uid }) {
     } catch (error) {
       blocked = true;
       storageError = error;
-      return { ok: false, error };
+      return { ok: false, blocked: true, error };
     }
     if (serialized === null) {
+      blocked = false;
       storageError = null;
-      return { ok: true, error: null };
+      return { ok: true, entries: [], error: null };
     }
     try {
       const parsed = JSON.parse(serialized);
       if (!Array.isArray(parsed)) throw new Error("Transaction outbox must be an array");
-      entries = parsed.map(normalizeOperation);
-      if (new Set(entries.map(entry => entry.id)).size !== entries.length) {
+      const normalized = parsed.map(normalizeOperation);
+      if (new Set(normalized.map(entry => entry.id)).size !== normalized.length) {
         throw new Error("Transaction outbox contains duplicate transaction IDs");
       }
+      blocked = false;
       storageError = null;
-      return { ok: true, error: null };
+      return { ok: true, entries: normalized, error: null };
     } catch (error) {
-      entries = [];
       blocked = true;
       storageError = error;
-      return { ok: false, error };
+      return { ok: false, blocked: true, error };
     }
   }
 
-  function enqueue(action, transactionId, transaction) {
+  function notifyListeners() {
+    listeners.forEach(listener => {
+      try {
+        listener();
+      } catch (error) {
+        console.error("Transaction outbox listener error:", error);
+      }
+    });
+  }
+
+  function announceChange() {
+    if (!channel) return;
+    try {
+      channel.postMessage({ key: userKey });
+    } catch (error) {
+      console.warn("Transaction outbox broadcast failed:", error);
+    }
+  }
+
+  async function refreshFromStorage() {
+    if (!loaded) return;
+    const previous = JSON.stringify(entries);
+    try {
+      const latest = await withLock(readStoredEntries);
+      if (latest.ok) entries = latest.entries;
+      else if (latest.blocked) entries = [];
+    } catch (error) {
+      storageError = error;
+    }
+    if (JSON.stringify(entries) !== previous) notifyListeners();
+  }
+
+  function startListening() {
+    if (channel) {
+      channel.close();
+      channel = null;
+    }
+    if (storageListener && typeof window !== "undefined") {
+      window.removeEventListener("storage", storageListener);
+      storageListener = null;
+    }
+    if (typeof window === "undefined") return;
+    if (typeof BroadcastChannel === "function") {
+      try {
+        channel = new BroadcastChannel("finante-familie-tx-outbox");
+        channel.onmessage = event => {
+          if (event.data?.key === userKey) refreshFromStorage();
+        };
+      } catch (error) {
+        console.warn("Transaction outbox broadcast is unavailable:", error);
+      }
+    }
+    storageListener = event => {
+      if (event.key === userKey || event.key === null) refreshFromStorage();
+    };
+    window.addEventListener("storage", storageListener);
+  }
+
+  async function load(userId) {
+    userKey = OUTBOX_KEY_PREFIX + encodeURIComponent(userId);
+    lockName = userKey + ":lock";
+    entries = [];
+    loaded = true;
+    blocked = false;
+    storageError = null;
+    const result = await withLock(readStoredEntries);
+    if (result.ok) entries = result.entries;
+    else if (result.blocked) entries = [];
+    startListening();
+    return { ok: result.ok, error: result.error || null };
+  }
+
+  async function enqueue(action, transactionId, transaction) {
     if (!loaded || blocked) {
       return {
         ok: false,
@@ -130,17 +215,34 @@ export function createTransactionOutbox({ uid }) {
       return { ok: false, queued: false, error };
     }
 
-    const existingIndex = entries.findIndex(entry => entry.id === operation.id);
-    if (existingIndex < 0) entries.push(operation);
-    else entries[existingIndex] = operation;
-    return { ...persist(), queued: true };
+    try {
+      const result = await withLock(() => {
+        const latest = readStoredEntries();
+        if (latest.ok) entries = latest.entries;
+        else if (latest.blocked) {
+          entries = [];
+          return { ok: false, queued: false, error: latest.error };
+        }
+
+        const nextEntries = entries.slice();
+        const existingIndex = nextEntries.findIndex(entry => entry.id === operation.id);
+        if (existingIndex < 0) nextEntries.push(operation);
+        else nextEntries[existingIndex] = operation;
+        entries = nextEntries;
+        return { ...persist(nextEntries), queued: true };
+      });
+      if (result.queued) announceChange();
+      return result;
+    } catch (error) {
+      return { ok: false, queued: false, error };
+    }
   }
 
-  function enqueueUpsert(transaction) {
+  async function enqueueUpsert(transaction) {
     return enqueue("upsert", transaction?.id, transaction);
   }
 
-  function enqueueDelete(transactionId) {
+  async function enqueueDelete(transactionId) {
     return enqueue("delete", transactionId, null);
   }
 
@@ -154,24 +256,64 @@ export function createTransactionOutbox({ uid }) {
     }
     if (flushPromise) return flushPromise;
 
-    flushPromise = (async () => {
-      while (entries.length) {
-        const operation = entries[0];
+    flushPromise = withFlushLock(async () => {
+      while (true) {
+        let next;
+        try {
+          next = await withLock(() => {
+            const latest = readStoredEntries();
+            if (latest.ok) entries = latest.entries;
+            else if (latest.blocked) {
+              entries = [];
+              return { error: latest.error };
+            }
+            return { operation: entries[0] || null, pending: entries.length };
+          });
+        } catch (error) {
+          return { ok: false, error, pending: entries.length };
+        }
+        if (next.error) return { ok: false, error: next.error, pending: entries.length };
+        if (!next.operation) return { ok: true, error: null, pending: 0 };
+
+        const operation = next.operation;
         try {
           const sent = await send(operation);
           if (sent === false) throw new Error("Transaction write was not confirmed");
         } catch (error) {
+          try {
+            await withLock(() => {
+              const latest = readStoredEntries();
+              if (latest.ok) entries = latest.entries;
+            });
+          } catch (refreshError) {
+            console.error("Could not refresh transaction outbox after a failed write:", refreshError);
+          }
           return { ok: false, error, pending: entries.length };
         }
 
-        const currentIndex = entries.findIndex(entry => entry.id === operation.id);
-        if (currentIndex >= 0 && entries[currentIndex].revision === operation.revision) {
-          entries.splice(currentIndex, 1);
+        let acknowledgement;
+        try {
+          acknowledgement = await withLock(() => {
+            const latest = readStoredEntries();
+            if (latest.ok) entries = latest.entries;
+            else if (latest.blocked) {
+              entries = [];
+              return { ok: false, error: latest.error };
+            }
+            const nextEntries = entries.filter(entry =>
+              entry.id !== operation.id || entry.revision !== operation.revision);
+            entries = nextEntries;
+            return persist(nextEntries);
+          });
+        } catch (error) {
+          return { ok: false, error, pending: entries.length };
         }
-        persist();
+        if (!acknowledgement.ok) {
+          return { ok: false, error: acknowledgement.error, pending: entries.length };
+        }
+        announceChange();
       }
-      return { ok: true, error: null, pending: 0 };
-    })().finally(() => {
+    }).catch(error => ({ ok: false, error, pending: entries.length })).finally(() => {
       flushPromise = null;
     });
 
@@ -195,6 +337,10 @@ export function createTransactionOutbox({ uid }) {
     getError: () => storageError,
     getPendingCount: () => entries.length,
     isBlocked: () => blocked,
-    load
+    load,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    }
   };
 }

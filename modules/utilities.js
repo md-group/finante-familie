@@ -18,7 +18,7 @@ function emptyEntry() {
   return { index: null, amount: null, paid: false };
 }
 
-export function normalizeUtilities(value) {
+export function normalizeUtilities(value, { rejectDuplicatePeriods = false } = {}) {
   if (!isRecord(value) || !Array.isArray(value.domains) || !Array.isArray(value.rows)) {
     throw new Error("Invalid utilities state");
   }
@@ -36,6 +36,7 @@ export function normalizeUtilities(value) {
   });
 
   const rowIds = new Set();
+  const periods = new Set();
   const rows = value.rows.map(row => {
     if (!isRecord(row) || !validId(row.id) || rowIds.has(row.id)
       || !Number.isInteger(row.month) || row.month < 1 || row.month > 12
@@ -43,6 +44,11 @@ export function normalizeUtilities(value) {
       || !isRecord(row.values)) {
       throw new Error("Invalid utilities row");
     }
+    const period = row.year * 12 + row.month;
+    if (rejectDuplicatePeriods && periods.has(period)) {
+      throw new Error("Duplicate utilities month and year");
+    }
+    periods.add(period);
     rowIds.add(row.id);
     const values = {};
     domains.forEach(domain => {
