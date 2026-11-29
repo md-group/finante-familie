@@ -1,0 +1,191 @@
+export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate }) {
+  function showMessage(text, isError) {
+    const message = $("bk-msg");
+    message.textContent = text;
+    message.className = isError ? "neg" : "mut";
+  }
+
+  async function saveFile(name, text, messageId) {
+    const say = (text, isError) => {
+      if (messageId) {
+        const message = $(messageId);
+        message.textContent = text;
+        message.className = isError ? "neg" : "mut";
+      } else {
+        showMessage(text, isError);
+      }
+    };
+    try {
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      say("Fișierul " + name + " a fost descărcat.");
+      return true;
+    } catch (e) {
+      if (messageId) {
+        say("Salvarea fișierului nu a reușit.", true);
+        return false;
+      }
+      $("bk-text").value = text;
+      $("bk-text").parentElement.open = true;
+      say("Copiază textul din caseta de mai jos și păstrează-l într-un fișier " + name + ".");
+      return true;
+    }
+  }
+
+  function backupData() {
+    return {
+      app: "finante-familie",
+      v: 1,
+      at: new Date().toISOString(),
+      data: {
+        tx: S.tx, bud: S.bud, fx: S.fx, fxMeta: S.fxMeta || {}, eth: S.eth || {},
+        cry: S.cry, cryF: S.cryF, stk: S.stk, stkF: S.stkF, px: S.px, cpx: S.cpx,
+        hist: S.hist, goals: S.goals, ef: S.ef, rem: S.rem, taxCry: S.taxCry,
+        sav: S.sav, accs: S.accs, tr: S.tr
+      }
+    };
+  }
+
+  let pendingBackup = null;
+  function parseBackup(text) {
+    let value;
+    try {
+      value = JSON.parse(text);
+    } catch (e) {
+      return null;
+    }
+    if (!value || value.app !== "finante-familie" || !value.data || !Array.isArray(value.data.tx)) return null;
+    const data = value.data;
+    const arrayOrEmpty = input => Array.isArray(input) ? input : [];
+    const transactions = [];
+    let invalidTransactions = 0;
+    data.tx.forEach(transaction => {
+      if (transaction && /^\d{4}-\d{2}-\d{2}$/.test(transaction.d)
+        && (transaction.t === "v" || transaction.t === "c")
+        && Number(transaction.a) > 0
+        && typeof transaction.c === "string"
+        && typeof transaction.acc === "string"
+        && typeof transaction.cat === "string") {
+        transactions.push({
+          id: typeof transaction.id === "string" && transaction.id ? transaction.id : uid(),
+          d: transaction.d,
+          t: transaction.t,
+          a: Number(transaction.a),
+          c: transaction.c,
+          acc: transaction.acc,
+          cat: transaction.cat,
+          who: "",
+          n: typeof transaction.n === "string" ? transaction.n : ""
+        });
+      } else {
+        invalidTransactions++;
+      }
+    });
+    return {
+      tx: transactions,
+      bad: invalidTransactions,
+      bud: data.bud && typeof data.bud === "object" ? data.bud : {},
+      fx: data.fx || { EUR: 0, USD: 0 },
+      fxMeta: data.fxMeta || {},
+      eth: data.eth || {},
+      cry: arrayOrEmpty(data.cry),
+      cryF: arrayOrEmpty(data.cryF),
+      stk: arrayOrEmpty(data.stk),
+      stkF: arrayOrEmpty(data.stkF),
+      px: arrayOrEmpty(data.px),
+      cpx: arrayOrEmpty(data.cpx),
+      hist: arrayOrEmpty(data.hist),
+      goals: arrayOrEmpty(data.goals),
+      ef: data.ef || { months: 6, src: null },
+      rem: arrayOrEmpty(data.rem),
+      taxCry: data.taxCry || "",
+      sav: arrayOrEmpty(data.sav),
+      accs: Array.isArray(data.accs) ? data.accs : defAccs(),
+      tr: Array.isArray(data.tr) ? data.tr : []
+    };
+  }
+
+  function askToImport(text) {
+    const backup = parseBackup(text);
+    if (!backup) {
+      showMessage("Conținutul nu e o copie de rezervă validă a aplicației.", true);
+      return;
+    }
+    pendingBackup = backup;
+    $("bk-conf-t").textContent = "Copia conține " + backup.tx.length + " tranzacții, "
+      + backup.sav.length + " economii, " + backup.cry.length + " poziții crypto și "
+      + backup.stk.length + " poziții în acțiuni"
+      + (backup.bad ? " (" + backup.bad + " tranzacții invalide au fost ignorate)" : "")
+      + ". Importul înlocuiește toate datele curente.";
+    $("bk-conf").style.display = "";
+    showMessage("");
+  }
+
+  $("bk-exp").onclick = async () => {
+    const ok = await saveFile("finante-familie-copie-" + today() + ".json", JSON.stringify(backupData(), null, 1));
+    if (ok) {
+      S.bkAt = Date.now();
+      save();
+      render();
+    }
+  };
+  $("bk-file").onchange = event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => askToImport(String(reader.result));
+    reader.onerror = () => showMessage("Nu am putut citi fișierul.", true);
+    reader.readAsText(file);
+    event.target.value = "";
+  };
+  $("bk-paste").onclick = () => askToImport($("bk-text").value);
+  $("bk-no").onclick = () => {
+    pendingBackup = null;
+    $("bk-conf").style.display = "none";
+  };
+  $("bk-go").onclick = () => {
+    const backup = pendingBackup;
+    if (!backup) return;
+    const retainedIds = new Set(backup.tx.map(transaction => transaction.id));
+    S.tx.forEach(transaction => {
+      if (!retainedIds.has(transaction.id)) delTx(transaction.id);
+    });
+    S.tx = backup.tx;
+    backup.tx.forEach(pushTx);
+    S.bud = backup.bud;
+    S.fx = backup.fx;
+    S.fxMeta = backup.fxMeta;
+    S.eth = backup.eth;
+    S.cry = backup.cry;
+    S.cryF = backup.cryF;
+    S.stk = backup.stk;
+    S.stkF = backup.stkF;
+    S.px = backup.px;
+    S.cpx = backup.cpx;
+    S.hist = backup.hist;
+    S.goals = backup.goals;
+    S.ef = backup.ef;
+    S.rem = backup.rem;
+    S.taxCry = backup.taxCry;
+    S.sav = backup.sav;
+    S.accs = backup.accs;
+    S.tr = backup.tr;
+    migrate();
+    $("fx-eur").value = S.fx.EUR || "";
+    $("fx-usd").value = S.fx.USD || "";
+    pendingBackup = null;
+    $("bk-conf").style.display = "none";
+    save();
+    render();
+    showMessage("Copia a fost importată: " + backup.tx.length + " tranzacții.");
+  };
+
+  return { showMessage, saveFile };
+}
