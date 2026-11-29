@@ -1,9 +1,14 @@
-const SUPABASE_URL = "https://mhewhrvnimstlgwssxej.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oZXdocnZuaW1zdGxnd3NzeGVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTg5NzUsImV4cCI6MjExMDc3NDk3NX0.axYhshoQAG4HVHLUbcINHOOdEIYdRHgGWSkAcz2GIUg";
+import "/modules/supabase-public-config.js";
 
 export function createSupabaseClient() {
   if (!window.supabase?.createClient) return null;
-  return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  const config = globalThis.FINANTE_SUPABASE_CONFIG;
+  if (!config || typeof config.url !== "string" || typeof config.anonKey !== "string" || !config.anonKey) {
+    throw new Error("Supabase public configuration is incomplete");
+  }
+  const url = new URL(config.url);
+  if (url.protocol !== "https:") throw new Error("Supabase URL must use HTTPS");
+  return window.supabase.createClient(config.url, config.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 }

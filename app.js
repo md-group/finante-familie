@@ -4,13 +4,22 @@ import { createMemberAccess } from "/modules/member-access.js";
 import { createReports } from "/modules/reports.js";
 import { createBackup } from "/modules/backup.js";
 import { createInvestments } from "/modules/investments.js";
+import { readLocalState, writeLocalState } from "/modules/local-state.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
+let localStateIssue="",lastSyncMessage="";
 let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess()};
-try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.tx))S={tx:p.tx,bud:p.bud||{},sav:Array.isArray(p.sav)?p.sav:S.sav,rec:p.rec||S.rec,fx:p.fx||S.fx,fxMeta:p.fxMeta||null,eth:p.eth||{},accs:Array.isArray(p.accs)?p.accs:S.accs,tr:Array.isArray(p.tr)?p.tr:S.tr,cry:p.cry||S.cry,cryF:p.cryF||S.cryF,stk:p.stk||S.stk,stkF:p.stkF||S.stkF,px:p.px||S.px,cpx:p.cpx||S.cpx,bkAt:p.bkAt||null,hist:Array.isArray(p.hist)?p.hist:S.hist,goals:Array.isArray(p.goals)?p.goals:S.goals,ef:p.ef||S.ef,rem:Array.isArray(p.rem)?p.rem:S.rem,taxCry:p.taxCry||S.taxCry,memberAccess:p.memberAccess||defMemberAccess()}}}catch(e){}
+const localCache=readLocalState(KEY,S);
+S=localCache.state;
+if(localCache.error){
+  console.warn("Local state cache could not be loaded:",localCache.error);
+  localStateIssue=localCache.reason==="invalid"
+    ?"Date locale invalide; se încearcă restaurarea din Supabase"
+    :"Stocarea locală nu este disponibilă";
+}
 let currentUserRole=null;
 let metaVersion=0,lastSyncedMeta={};
-function save(){try{if(currentUserRole==="admin")localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushMeta()}
+function save(){if(currentUserRole==="admin")persistLocalState();pushMeta()}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=(n,c)=>'<span class="amt">'+n.toLocaleString("ro-RO",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c+"</span>";
@@ -150,7 +159,22 @@ $("sign-out").addEventListener("click",async()=>{
   try{localStorage.removeItem(KEY);localStorage.removeItem("finante_app_role");localStorage.removeItem(FLAG)}catch(e){}
   location.reload();
 });
-function setSyncStatus(msg){const st=$("sync");if(st)st.textContent=msg}
+function setSyncStatus(msg){
+  lastSyncMessage=msg;
+  const st=$("sync");
+  if(st)st.textContent=localStateIssue?msg+" · "+localStateIssue:msg;
+}
+function persistLocalState(){
+  if(currentUserRole!=="admin")return;
+  const error=writeLocalState(KEY,S);
+  if(error){
+    console.error("Local state persistence error:",error);
+    localStateIssue="Copie locală indisponibilă";
+  }else{
+    localStateIssue="";
+  }
+  if(lastSyncMessage)setSyncStatus(lastSyncMessage);
+}
 function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess()}}
 function jsonEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function changedMeta(payload){const changes={};Object.keys(payload).forEach(k=>{if(!jsonEqual(payload[k],lastSyncedMeta[k]))changes[k]=payload[k]});return changes}
@@ -171,7 +195,7 @@ function pushMeta(){
             Object.keys(changes).forEach(k=>{S[k]=changes[k]});
             lastSyncedMeta=latest.data||{};
             metaVersion=Number(latest.version)||0;
-            try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+            persistLocalState();
             safeRender();
           }
           setSyncStatus("Setările s-au schimbat pe alt dispozitiv. Modificarea ta rămâne aici; salveaz-o din nou.");
@@ -249,7 +273,7 @@ function applyStatePayload(m){
   if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
   if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
   migrate();
-  if(currentUserRole==="admin"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  if(currentUserRole==="admin")persistLocalState();
 }
 
 (async()=>{
@@ -282,7 +306,13 @@ function applyStatePayload(m){
     currentUserRole=roleRow.role;
     if(currentUserRole==="member"){
       setMemberMode(true);
-      try{localStorage.removeItem(KEY)}catch(e){}
+      try{
+        localStorage.removeItem(KEY);
+        localStateIssue="";
+      }catch(error){
+        console.error("Could not clear local admin state for member:",error);
+        localStateIssue="Copia locală de administrator nu a putut fi ștearsă";
+      }
       Object.assign(S,{
         tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],
         cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],
@@ -313,7 +343,7 @@ function applyStatePayload(m){
         }
       }
       S.tx=(txData||[]).map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
-      if(currentUserRole==="admin"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+      if(currentUserRole==="admin")persistLocalState();
       safeRender();
     };
 
@@ -328,7 +358,8 @@ function applyStatePayload(m){
         return;
       }
       const {data:stateRow,error:stErr}=await SB.from("app_state").select("data,version").eq("id","state").maybeSingle();
-      if(!stErr&&stateRow&&stateRow.data){
+      if(stErr)throw stErr;
+      if(stateRow&&stateRow.data){
         applyStatePayload(stateRow.data);
         lastSyncedMeta=stateRow.data||{};
         metaVersion=Number(stateRow.version)||0;
@@ -353,14 +384,14 @@ function applyStatePayload(m){
       .on("postgres_changes",{event:"*",schema:"public",table:"transactions"},payload=>{
         if(payload.eventType==="INSERT"){
           const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
-          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);if(currentUserRole==="admin"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}safeRender()}
+          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);if(currentUserRole==="admin")persistLocalState();safeRender()}
         }else if(payload.eventType==="UPDATE"){
           const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
           const idx=S.tx.findIndex(x=>x.id===row.id);
-          if(idx!==-1){S.tx[idx]=row;if(currentUserRole==="admin"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}safeRender()}
+          if(idx!==-1){S.tx[idx]=row;if(currentUserRole==="admin")persistLocalState();safeRender()}
         }else if(payload.eventType==="DELETE"){
           S.tx=S.tx.filter(x=>x.id!==payload.old.id);
-          if(currentUserRole==="admin"){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}safeRender();
+          if(currentUserRole==="admin")persistLocalState();safeRender();
         }
       })
       .subscribe();
@@ -459,7 +490,7 @@ $("reset-go").onclick=async()=>{
     S.stkF=resetState.stkF;S.sav=resetState.sav;S.memberAccess=resetState.memberAccess;
     metaVersion=Number(nextVersion)||metaVersion+1;
     lastSyncedMeta=resetState;
-    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    persistLocalState();
     $("fx-eur").value="";$("fx-usd").value="";
     resetEdit();
     $("reset-box").style.display="none";

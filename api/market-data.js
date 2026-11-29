@@ -1,6 +1,5 @@
 const TD_BASE = "https://api.twelvedata.com";
-const SUPABASE_URL = "https://mhewhrvnimstlgwssxej.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oZXdocnZuaW1zdGxnd3NzeGVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTg5NzUsImV4cCI6MjExMDc3NDk3NX0.axYhshoQAG4HVHLUbcINHOOdEIYdRHgGWSkAcz2GIUg";
+const { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY } = require("../modules/supabase-public-config.js");
 const SYMBOL_RE = /^[A-Z0-9][A-Z0-9._:-]{0,24}$/;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_LIMIT = 100;
@@ -22,7 +21,18 @@ async function authenticated(req) {
   const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: authorization }
   });
-  return response.ok;
+  if (!response.ok) return false;
+  const user = await response.json();
+  if (!user || typeof user.id !== "string") return false;
+
+  const membershipResponse = await fetch(
+    `${SUPABASE_URL}/rest/v1/family_members?select=user_id&user_id=eq.${encodeURIComponent(user.id)}`,
+    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: authorization } }
+  );
+  if (membershipResponse.status === 401 || membershipResponse.status === 403) return false;
+  if (!membershipResponse.ok) throw new Error("family_members_lookup_failed");
+  const memberships = await membershipResponse.json();
+  return Array.isArray(memberships) && memberships.some(member => member.user_id === user.id);
 }
 
 async function twelve(path, symbol, apiKey) {
