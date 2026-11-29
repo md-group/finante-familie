@@ -1,3 +1,5 @@
+import { quoteCsvText } from "/modules/csv.js";
+
 export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile }) {
   function doneMonths(y) {
     const now = new Date();
@@ -118,7 +120,6 @@ export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile 
   }
 
   const monthNames = ["Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie", "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie"];
-  const csvQuote = value => '"' + String(value).replace(/"/g, '""') + '"';
   const numberFormat = value => String(Math.round(value * 100) / 100).replace(".", ",");
 
   function pivotCsv(type, categories, year) {
@@ -131,8 +132,8 @@ export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile 
       ? numberFormat(values.slice(0, elapsed).reduce((sum, value) => sum + value, 0) / elapsed)
       : "";
     currencies.forEach(currency => {
-      output.push(csvQuote("Moneda") + ";" + csvQuote(currency));
-      output.push([csvQuote("Categorie")].concat(monthNames.map(csvQuote), csvQuote("Total " + year), csvQuote("Medie lunară (" + elapsedLabel(elapsed) + ")")).join(";"));
+      output.push(quoteCsvText("Moneda") + ";" + quoteCsvText(currency));
+      output.push([quoteCsvText("Categorie")].concat(monthNames.map(quoteCsvText), quoteCsvText("Total " + year), quoteCsvText("Medie lunară (" + elapsedLabel(elapsed) + ")")).join(";"));
       const keys = [...new Set(categories.concat(txs.map(x => x.cat)))];
       const totals = Array(12).fill(0);
       keys.forEach(category => {
@@ -143,9 +144,9 @@ export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile 
         const sum = row.reduce((total, value) => total + value, 0);
         if (!sum) return;
         row.forEach((value, i) => { totals[i] += value; });
-        output.push([csvQuote(category)].concat(row.map(numberFormat), numberFormat(sum), average(row)).join(";"));
+        output.push([quoteCsvText(category)].concat(row.map(numberFormat), numberFormat(sum), average(row)).join(";"));
       });
-      output.push([csvQuote("Total")].concat(totals.map(numberFormat), numberFormat(totals.reduce((sum, value) => sum + value, 0)), average(totals)).join(";"));
+      output.push([quoteCsvText("Total")].concat(totals.map(numberFormat), numberFormat(totals.reduce((sum, value) => sum + value, 0)), average(totals)).join(";"));
       output.push("");
     });
     return output.join("\n");
@@ -172,12 +173,12 @@ export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile 
       : "";
     const percentage = (amount, totalIncome) => totalIncome > 0 ? numberFormat(amount / totalIncome * 100) : "";
     currencies.forEach(currency => {
-      output.push(csvQuote("Moneda") + ";" + csvQuote(currency));
-      output.push([csvQuote("Economie netă")].concat(monthNames.map(csvQuote), csvQuote("Total " + year), csvQuote("Medie lunară (" + elapsedLabel(elapsed) + ")")).join(";"));
+      output.push(quoteCsvText("Moneda") + ";" + quoteCsvText(currency));
+      output.push([quoteCsvText("Economie netă")].concat(monthNames.map(quoteCsvText), quoteCsvText("Total " + year), quoteCsvText("Medie lunară (" + elapsedLabel(elapsed) + ")")).join(";"));
       const amounts = net[currency];
       const incomes = income[currency];
-      output.push([csvQuote(year)].concat(amounts.map(numberFormat), numberFormat(amounts.reduce((sum, value) => sum + value, 0)), average(amounts)).join(";"));
-      output.push([csvQuote("Rata de economisire (%)")].concat(
+      output.push([quoteCsvText(year)].concat(amounts.map(numberFormat), numberFormat(amounts.reduce((sum, value) => sum + value, 0)), average(amounts)).join(";"));
+      output.push([quoteCsvText("Rata de economisire (%)")].concat(
         amounts.map((value, i) => percentage(value, incomes[i])),
         percentage(amounts.reduce((sum, value) => sum + value, 0), incomes.reduce((sum, value) => sum + value, 0)),
         elapsed > 0 ? percentage(amounts.slice(0, elapsed).reduce((sum, value) => sum + value, 0), incomes.slice(0, elapsed).reduce((sum, value) => sum + value, 0)) : ""

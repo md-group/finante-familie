@@ -5,6 +5,7 @@ import { createReports } from "/modules/reports.js";
 import { createBackup } from "/modules/backup.js";
 import { createInvestments } from "/modules/investments.js";
 import { readLocalState, writeLocalState } from "/modules/local-state.js";
+import { quoteCsvText } from "/modules/csv.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 let localStateIssue="",lastSyncMessage="";
@@ -1091,8 +1092,11 @@ function listHTML(L){
 // CSV
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 $("exp").onclick=()=>{
-  const rows=[["data","tip","suma","moneda","cont","categorie","nota"]].concat(S.tx.map(x=>[x.d,x.t==="v"?"venit":"cheltuiala",x.a,x.c,x.acc,x.cat,x.n]));
-  saveFile("finante-familie.csv","\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n"));
+  const rows=[["data","tip","suma","moneda","cont","categorie","nota"].map(q).join(",")].concat(S.tx.map(x=>[
+    quoteCsvText(x.d),quoteCsvText(x.t==="v"?"venit":"cheltuiala"),q(x.a),
+    quoteCsvText(x.c),quoteCsvText(x.acc),quoteCsvText(x.cat),quoteCsvText(x.n)
+  ].join(",")));
+  saveFile("finante-familie.csv","\ufeff"+rows.join("\n"));
 };
 function parseCSV(t){const rows=[];let r=[],f="",inq=false;
   for(let i=0;i<t.length;i++){const ch=t[i];
