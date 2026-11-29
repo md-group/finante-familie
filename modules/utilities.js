@@ -97,10 +97,15 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
   }
 
   function consumption(rowIndex, domainId) {
-    if (rowIndex <= 0) return null;
-    const current = entryFor(S.utilities.rows[rowIndex], domainId).index;
-    const previous = entryFor(S.utilities.rows[rowIndex - 1], domainId).index;
-    return current === null || previous === null ? null : current - previous;
+    const row = S.utilities.rows[rowIndex];
+    if (!row) return null;
+    const previous = S.utilities.rows
+      .filter(item => item.year * 12 + item.month < row.year * 12 + row.month)
+      .sort((left, right) => right.year - left.year || right.month - left.month)[0];
+    if (!previous) return null;
+    const current = entryFor(row, domainId).index;
+    const previousIndex = entryFor(previous, domainId).index;
+    return current === null || previousIndex === null ? null : current - previousIndex;
   }
 
   function updateComputed() {
@@ -209,7 +214,9 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
 
   function addRow() {
     if (!isAdmin()) return;
-    const lastRow = S.utilities.rows[S.utilities.rows.length - 1];
+    const lastRow = S.utilities.rows
+      .slice()
+      .sort((left, right) => right.year - left.year || right.month - left.month)[0];
     const now = new Date();
     let month = now.getMonth() + 1;
     let year = now.getFullYear();
@@ -227,6 +234,11 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
     showStatus("");
     save();
     renderUtilities();
+  }
+
+  function hasDuplicatePeriod(rowId, month, year) {
+    return S.utilities.rows.some(row =>
+      row.id !== rowId && row.month === month && row.year === year);
   }
 
   $("utility-domain-add").addEventListener("click", addDomain);
@@ -268,11 +280,22 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
     if (!row) return;
     const field = input.dataset.field;
     if (field === "month") {
-      row.month = Number(input.value);
+      const month = Number(input.value);
+      if (hasDuplicatePeriod(row.id, month, row.year)) {
+        showStatus("Există deja un rând pentru această lună și acest an.", true);
+        renderUtilities();
+        return;
+      }
+      row.month = month;
     } else if (field === "year") {
       const year = Number(input.value);
       if (!Number.isInteger(year) || year < 1900 || year > 9999) {
         showStatus("Anul trebuie să fie un număr întreg între 1900 și 9999.", true);
+        renderUtilities();
+        return;
+      }
+      if (hasDuplicatePeriod(row.id, row.month, year)) {
+        showStatus("Există deja un rând pentru această lună și acest an.", true);
         renderUtilities();
         return;
       }

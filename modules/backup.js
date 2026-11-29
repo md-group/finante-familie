@@ -162,42 +162,63 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     pendingBackup = null;
     $("bk-conf").style.display = "none";
   };
-  $("bk-go").onclick = () => {
+  $("bk-go").onclick = async () => {
     const backup = pendingBackup;
     if (!backup) return;
-    const retainedIds = new Set(backup.tx.map(transaction => transaction.id));
-    S.tx.forEach(transaction => {
-      if (!retainedIds.has(transaction.id)) delTx(transaction.id);
-    });
-    S.tx = backup.tx;
-    backup.tx.forEach(pushTx);
-    S.bud = backup.bud;
-    S.fx = backup.fx;
-    S.fxMeta = backup.fxMeta;
-    S.eth = backup.eth;
-    S.cry = backup.cry;
-    S.cryF = backup.cryF;
-    S.stk = backup.stk;
-    S.stkF = backup.stkF;
-    S.px = backup.px;
-    S.cpx = backup.cpx;
-    S.hist = backup.hist;
-    S.goals = backup.goals;
-    S.ef = backup.ef;
-    S.rem = backup.rem;
-    S.taxCry = backup.taxCry;
-    S.sav = backup.sav;
-    S.accs = backup.accs;
-    S.tr = backup.tr;
-    S.utilities = backup.utilities;
-    migrate();
-    $("fx-eur").value = S.fx.EUR || "";
-    $("fx-usd").value = S.fx.USD || "";
-    pendingBackup = null;
-    $("bk-conf").style.display = "none";
-    save();
-    render();
-    showMessage("Copia a fost importată: " + backup.tx.length + " tranzacții.");
+    const button = $("bk-go");
+    button.disabled = true;
+    showMessage("Se importă și se sincronizează datele…");
+    try {
+      const retainedIds = new Set(backup.tx.map(transaction => transaction.id));
+      const removals = S.tx
+        .filter(transaction => !retainedIds.has(transaction.id))
+        .map(transaction => delTx(transaction.id));
+      const writes = backup.tx.map(transaction => pushTx(transaction));
+      const transactionResults = await Promise.all([...removals, ...writes]);
+      if (transactionResults.some(result => result !== true)) {
+        showMessage("Importul nu a fost confirmat integral. Modificările nesincronizate au rămas în coada locală; verifică conexiunea și reîncearcă.", true);
+        return;
+      }
+
+      S.tx = backup.tx;
+      S.bud = backup.bud;
+      S.fx = backup.fx;
+      S.fxMeta = backup.fxMeta;
+      S.eth = backup.eth;
+      S.cry = backup.cry;
+      S.cryF = backup.cryF;
+      S.stk = backup.stk;
+      S.stkF = backup.stkF;
+      S.px = backup.px;
+      S.cpx = backup.cpx;
+      S.hist = backup.hist;
+      S.goals = backup.goals;
+      S.ef = backup.ef;
+      S.rem = backup.rem;
+      S.taxCry = backup.taxCry;
+      S.sav = backup.sav;
+      S.accs = backup.accs;
+      S.tr = backup.tr;
+      S.utilities = backup.utilities;
+      migrate();
+      $("fx-eur").value = S.fx.EUR || "";
+      $("fx-usd").value = S.fx.USD || "";
+      render();
+
+      if (!await save(true)) {
+        showMessage("Tranzacțiile au fost confirmate, dar setările nu au fost sincronizate. Reîncearcă importul după verificarea conexiunii.", true);
+        return;
+      }
+
+      pendingBackup = null;
+      $("bk-conf").style.display = "none";
+      showMessage("Copia a fost importată: " + backup.tx.length + " tranzacții.");
+    } catch (error) {
+      console.error("Backup import error:", error);
+      showMessage("Importul nu a putut fi confirmat. Verifică conexiunea și reîncearcă.", true);
+    } finally {
+      button.disabled = false;
+    }
   };
 
   return { showMessage, saveFile };

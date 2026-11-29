@@ -7,9 +7,10 @@ import { createInvestments } from "/modules/investments.js";
 import { createDefaultUtilities, normalizeUtilities, createUtilities } from "/modules/utilities.js";
 import { readLocalState, writeLocalState } from "/modules/local-state.js";
 import { quoteCsvText } from "/modules/csv.js";
+import { createTransactionOutbox } from "/modules/transaction-outbox.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
-let localStateIssue="",lastSyncMessage="";
+let localStateIssue="",lastSyncMessage="",transactionSyncIssue="",transactionLoadIssue="";
 let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),utilities:createDefaultUtilities()};
 const localCache=readLocalState(KEY,S);
 S=localCache.state;
@@ -26,15 +27,16 @@ if(localCache.error){
     ?"Date locale invalide; se încearcă restaurarea din Supabase"
     :"Stocarea locală nu este disponibilă";
 }
-let currentUserRole=null;
+let currentUserRole=null,currentUserId=null;
 let metaVersion=0,lastSyncedMeta={};
-function save(){if(currentUserRole==="admin")persistLocalState();pushMeta()}
+function save(immediateMeta=false){if(currentUserRole==="admin")persistLocalState();return pushMeta(immediateMeta)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=(n,c)=>'<span class="amt">'+n.toLocaleString("ro-RO",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c+"</span>";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const monthLabel=m=>{const a=/^(\d{4})-(\d{2})$/.exec(m||"");return a?new Intl.DateTimeFormat("ro-RO",{month:"long",year:"numeric"}).format(new Date(+a[1],+a[2]-1,1)):""};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const txOutbox=createTransactionOutbox({uid});
 
 function opts(sel,arr){sel.innerHTML=arr.map(a=>`<option>${esc(a)}</option>`).join("")}
 refreshAccSel();
@@ -175,7 +177,10 @@ $("sign-out").addEventListener("click",async()=>{
 function setSyncStatus(msg){
   lastSyncMessage=msg;
   const st=$("sync");
-  if(st)st.textContent=localStateIssue?msg+" · "+localStateIssue:msg;
+  const details=[localStateIssue,transactionSyncIssue,transactionLoadIssue].filter(Boolean);
+  if(st)st.textContent=[msg,...details].join(" · ");
+  const retry=$("tx-retry");
+  if(retry)retry.hidden=currentUserRole!=="member"||!transactionLoadIssue;
 }
 function persistLocalState(){
   if(currentUserRole!=="admin")return;
@@ -191,13 +196,16 @@ function persistLocalState(){
 function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess(),utilities:S.utilities}}
 function jsonEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function changedMeta(payload){const changes={};Object.keys(payload).forEach(k=>{if(!jsonEqual(payload[k],lastSyncedMeta[k]))changes[k]=payload[k]});return changes}
-function pushMeta(){
-  if(!SB||!metaReady||currentUserRole!=="admin"||memberAccess.isMemberMode())return;
+let metaWaiters=[];
+function pushMeta(immediate=false){
+  if(!SB||!metaReady||currentUserRole!=="admin"||memberAccess.isMemberMode())return Promise.resolve(false);
   metaDirty=true;clearTimeout(metaT);
+  const result=new Promise(resolve=>metaWaiters.push(resolve));
   const id=metaT=setTimeout(async()=>{
+    let synced=false;
     try{
       const stateObj=statePayload(),changes=changedMeta(stateObj);
-      if(!Object.keys(changes).length)return;
+      if(!Object.keys(changes).length){synced=true;return}
       const {data:nextVersion,error}=await SB.rpc("patch_app_state",{changes:changes,expected_version:metaVersion});
       if(error){
         if(error.message==="app_state_conflict"){
@@ -218,48 +226,96 @@ function pushMeta(){
       }
       metaVersion=Number(nextVersion)||metaVersion+1;
       lastSyncedMeta=stateObj;
+      synced=true;
       setSyncStatus("Sincronizat cu Supabase ☁️");
     }catch(e){
       console.error("pushMeta error",e);
       setSyncStatus("Eroare la salvarea setărilor în Supabase. Modificarea rămâne doar pe acest dispozitiv.");
     }
-    finally{if(metaT===id)metaDirty=false}
-  },600);
+    finally{
+      if(metaT===id){
+        metaT=null;metaDirty=false;
+        const waiters=metaWaiters;metaWaiters=[];
+        waiters.forEach(resolve=>resolve(synced));
+      }
+    }
+  },immediate?0:600);
+  return result;
 }
 function safeRender(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){rPend=true;return}render()}
 document.addEventListener("focusout",()=>{if(rPend)setTimeout(()=>{const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){rPend=false;render()}},60)});
-async function pushTx(x){
-  if(!SB||(currentUserRole!=="admin"&&currentUserRole!=="member"))return;
-  try{
-    const {error}=await SB.from("transactions").upsert({
-      id:x.id,
-      d:x.d,
-      t:x.t,
-      a:Number(x.a),
-      c:x.c,
-      acc:x.acc,
-      cat:x.cat,
-      n:x.n||""
-    });
-    if(error)throw error;
-    setSyncStatus("Sincronizat cu Supabase ☁️");
-  }catch(e){
-    console.error("pushTx error",e);
-    setSyncStatus("Eroare la salvarea tranzacției în Supabase. Modificarea rămâne doar pe acest dispozitiv.");
-  }
+let txRetryTimer=null,txRetryDelay=1000;
+function scheduleTxRetry(){
+  if(txRetryTimer||txOutbox.isBlocked())return;
+  txRetryTimer=setTimeout(()=>{
+    txRetryTimer=null;
+    flushTxOutbox();
+  },txRetryDelay);
+  txRetryDelay=Math.min(txRetryDelay*2,30000);
 }
-async function delTx(id){
-  if(!SB||currentUserRole!=="admin")return false;
-  try{
-    const {error}=await SB.from("transactions").delete().eq("id",id);
+async function sendTxOperation(operation){
+  if(!SB||(currentUserRole!=="admin"&&currentUserRole!=="member"))throw new Error("Transaction sync is unavailable");
+  if(operation.action==="delete"){
+    const {error}=await SB.from("transactions").delete().eq("id",operation.id);
     if(error)throw error;
-    setSyncStatus("Sincronizat cu Supabase ☁️");
     return true;
-  }catch(e){
-    console.error("delTx error",e);
-    setSyncStatus("Eroare la ștergerea tranzacției în Supabase. Tranzacția rămâne salvată în Supabase.");
+  }
+  const x=operation.transaction;
+  const {error}=await SB.from("transactions").upsert({
+    id:x.id,d:x.d,t:x.t,a:Number(x.a),c:x.c,acc:x.acc,cat:x.cat,n:x.n||""
+  });
+  if(error)throw error;
+  return true;
+}
+async function flushTxOutbox(){
+  if(!SB||(currentUserRole!=="admin"&&currentUserRole!=="member"))return false;
+  const result=await txOutbox.flush(sendTxOperation);
+  if(!result.ok){
+    console.error("Transaction outbox sync error:",result.error);
+    const storageError=txOutbox.getError();
+    transactionSyncIssue=txOutbox.isBlocked()
+      ?"Coada locală de sincronizare nu poate fi folosită; datele ei au fost păstrate."
+      :storageError
+      ?"Tranzacțiile nu s-au sincronizat și coada locală nu este disponibilă: "+storageError.message
+      :"Există "+result.pending+" modificări nesincronizate; se va reîncerca automat.";
+    setSyncStatus("Sincronizare tranzacții în așteptare");
+    if(!txOutbox.isBlocked())scheduleTxRetry();
     return false;
   }
+  if(txRetryTimer){clearTimeout(txRetryTimer);txRetryTimer=null}
+  txRetryDelay=1000;
+  const storageError=txOutbox.getError();
+  transactionSyncIssue=storageError
+    ?"Tranzacțiile au fost confirmate, dar coada locală nu a putut fi actualizată: "+storageError.message
+    :"";
+  setSyncStatus(transactionSyncIssue?"Tranzacții sincronizate cu Supabase ☁️":"Sincronizat cu Supabase ☁️");
+  return true;
+}
+window.addEventListener("online",()=>{
+  if(txRetryTimer){clearTimeout(txRetryTimer);txRetryTimer=null}
+  flushTxOutbox();
+});
+async function enqueueTxOperation(action,transaction){
+  const queued=action==="delete"
+    ?txOutbox.enqueueDelete(transaction)
+    :txOutbox.enqueueUpsert(transaction);
+  if(!queued.ok){
+    console.error("Transaction outbox persistence error:",queued.error);
+    transactionSyncIssue=txOutbox.isBlocked()
+      ?"Coada locală de sincronizare nu poate fi folosită; datele ei au fost păstrate."
+      :"Modificarea nu a putut fi salvată în coada locală de sincronizare.";
+    setSyncStatus("Sincronizare tranzacții în așteptare");
+    if(!queued.queued||txOutbox.isBlocked())return false;
+  }
+  return flushTxOutbox();
+}
+async function pushTx(x){
+  if(currentUserRole!=="admin"&&currentUserRole!=="member")return false;
+  return enqueueTxOperation("upsert",x);
+}
+async function delTx(id){
+  if(currentUserRole!=="admin")return false;
+  return enqueueTxOperation("delete",id);
 }
 function addTx(o){S.tx.push(o);pushTx(o)}
 function applyStatePayload(m){
@@ -318,6 +374,17 @@ function applyStatePayload(m){
       return;
     }
     currentUserRole=roleRow.role;
+    currentUserId=sessionData.session.user.id;
+    const outboxLoad=txOutbox.load(currentUserId);
+    if(!outboxLoad.ok){
+      console.error("Transaction outbox load error:",outboxLoad.error);
+      transactionSyncIssue=txOutbox.isBlocked()
+        ?"Coada locală de sincronizare este invalidă; datele ei au fost păstrate."
+        :"Coada locală de sincronizare nu poate fi citită.";
+    }else if(txOutbox.getPendingCount()){
+      transactionSyncIssue="Se reîncearcă sincronizarea modificărilor locale.";
+    }
+    if(txOutbox.getPendingCount())await flushTxOutbox();
     if(currentUserRole==="member"){
       setMemberMode(true);
       try{
@@ -341,34 +408,78 @@ function applyStatePayload(m){
     const loadTransactions=async()=>{
       const txData=[];
       for(let from=0;;from+=TRANSACTION_PAGE_SIZE){
-        const {data:page,error:txErr}=await SB.from("transactions")
-          .select("*")
-          .order("id",{ascending:true})
-          .range(from,from+TRANSACTION_PAGE_SIZE-1);
+        let page,txErr;
+        try{
+          ({data:page,error:txErr}=await SB.from("transactions")
+            .select("*")
+            .order("id",{ascending:true})
+            .range(from,from+TRANSACTION_PAGE_SIZE-1));
+        }catch(error){
+          if(currentUserRole!=="member")throw error;
+          console.error("Member transaction load error:",error);
+          transactionLoadIssue="Tranzacțiile nu s-au încărcat; lista poate fi incompletă.";
+          setSyncStatus("Eroare la încărcarea tranzacțiilor");
+          return false;
+        }
         if(txErr){
-          if(currentUserRole==="member"){S.tx=[];return}
+          if(currentUserRole==="member"){
+            console.error("Member transaction load error:",txErr);
+            transactionLoadIssue="Tranzacțiile nu s-au încărcat; lista poate fi incompletă.";
+            setSyncStatus("Eroare la încărcarea tranzacțiilor");
+            return false;
+          }
           throw txErr;
         }
         const rows=page||[];
         txData.push(...rows);
         if(rows.length<TRANSACTION_PAGE_SIZE)break;
       }
+      let reconciliationRequired=false;
       if(currentUserRole==="admin"){
         let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}
         if(!done&&LOCAL.length>0){
+          reconciliationRequired=true;
           const existingIds=new Set((txData||[]).map(x=>x.id));
           for(const lx of LOCAL){
             if(!existingIds.has(lx.id)){
               txData.push(lx);
-              await pushTx(lx);
+              const queued=txOutbox.enqueueUpsert(lx);
+              if(!queued.ok){
+                console.error("Local transaction reconciliation queue error:",queued.error);
+                transactionSyncIssue="Tranzacțiile locale nu au putut fi puse în coada de sincronizare.";
+              }
             }
           }
-          try{localStorage.setItem(FLAG,"1")}catch(e){}
         }
       }
-      S.tx=(txData||[]).map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
+      const remoteRows=(txData||[]).map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
+      S.tx=txOutbox.applyTo(remoteRows);
+      transactionLoadIssue="";
       if(currentUserRole==="admin")persistLocalState();
       safeRender();
+      if(txOutbox.getPendingCount()||reconciliationRequired){
+        const synced=await flushTxOutbox();
+        if(synced&&reconciliationRequired){
+          try{localStorage.setItem(FLAG,"1")}catch(error){
+            console.error("Transaction reconciliation marker error:",error);
+            transactionSyncIssue="Tranzacțiile s-au sincronizat, dar marcajul local nu a putut fi salvat.";
+          }
+        }
+      }
+      setSyncStatus("Sincronizat cu Supabase ☁️");
+      return true;
+    };
+    $("tx-retry").onclick=async()=>{
+      const button=$("tx-retry");
+      button.disabled=true;
+      button.textContent="Se reîncearcă…";
+      try{await loadTransactions()}
+      catch(error){
+        console.error("Member transaction retry error:",error);
+        transactionLoadIssue="Tranzacțiile nu s-au încărcat; lista poate fi incompletă.";
+        setSyncStatus("Eroare la încărcarea tranzacțiilor");
+      }
+      finally{button.disabled=false;button.textContent="Reîncearcă încărcarea"}
     };
 
     const loadState=async()=>{
@@ -408,13 +519,14 @@ function applyStatePayload(m){
       .on("postgres_changes",{event:"*",schema:"public",table:"transactions"},payload=>{
         if(payload.eventType==="INSERT"){
           const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
-          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);if(currentUserRole==="admin")persistLocalState();safeRender()}
+          if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);S.tx=txOutbox.applyTo(S.tx);if(currentUserRole==="admin")persistLocalState();safeRender()}
         }else if(payload.eventType==="UPDATE"){
           const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
           const idx=S.tx.findIndex(x=>x.id===row.id);
-          if(idx!==-1){S.tx[idx]=row;if(currentUserRole==="admin")persistLocalState();safeRender()}
+          if(idx!==-1){S.tx[idx]=row;S.tx=txOutbox.applyTo(S.tx);if(currentUserRole==="admin")persistLocalState();safeRender()}
         }else if(payload.eventType==="DELETE"){
           S.tx=S.tx.filter(x=>x.id!==payload.old.id);
+          S.tx=txOutbox.applyTo(S.tx);
           if(currentUserRole==="admin")persistLocalState();safeRender();
         }
       })

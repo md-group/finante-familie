@@ -30,6 +30,10 @@ supabase db push --remote --dry-run
 The repair updates migration bookkeeping only. Review the dry-run output before any subsequent `supabase db push --remote`. Future schema changes belong in new migration files; do not edit migrations already applied to a database.
 Do not use `--include-all` against the existing production project before recording the baseline as applied; that would attempt to execute the initial schema migration against tables that already exist.
 
+### Client-side sync and imports
+
+Transaction writes and deletions are stored in a per-user browser outbox until Supabase confirms them. The app retries pending operations when connectivity returns; users should keep the same browser profile until the sync status confirms completion. Browser-storage errors are surfaced in the sync status. Backup imports only report success after transaction changes and app settings are confirmed by Supabase. Utility-table periods are unique by month and year, and consumption is calculated against the nearest earlier period regardless of row order.
+
 ## Vercel
 
 The Vercel Git connection is already active. The public Supabase URL and anon key have one source in `modules/supabase-public-config.js`, shared by the browser client and the Vercel API. The anon key is designed to be public; never put a `service_role` key in this file. Live exchange rates and crypto/stock prices use the Vercel serverless route at `/api/market-data`, which reads `TWELVE_DATA_API_KEY` from the Vercel environment. Add that variable to the Production and Preview environments in Vercel; never commit the key or expose it in `index.html`. The route requires a valid family-member session, limits upstream requests to six concurrent calls, and keeps each symbol set in function memory for five minutes. It uses Twelve Data's `/exchange_rate` endpoint for EUR/RON, USD/RON, and crypto/USD pairs, and `/price` for stock symbols. A push to `main` triggers a production deployment, and pull requests get preview deployments.
