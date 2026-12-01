@@ -17,16 +17,11 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 header h1{color:var(--tx);font-size:22px;font-weight:750}
 header #sync{color:var(--tx);font-size:13px;font-weight:600}
 @media (max-width:480px){
-  header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
-  header h1{grid-column:1;grid-row:1;font-size:clamp(18px,5vw,22px);line-height:1.2}
-  header #sync{grid-column:1;grid-row:2}
-  header #tx-retry{grid-column:1 / -1;grid-row:3}
-  header #sign-out{grid-column:2;grid-row:1 / span 2}
   #sec-utilities .utilities-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  #sec-utilities .utility-summary-item{min-width:0}
-  #sec-utilities .utility-summary-label{min-height:26px;font-size:10px;line-height:12px}
-  #sec-utilities .utility-summary-item strong{font-size:11px;white-space:nowrap}
-  #sec-utilities .utilities-summary input{width:100%;min-width:0;padding:4px;font-size:11px}
+  #sec-utilities .utility-summary-item{min-width:0;gap:1px}
+  #sec-utilities .utility-summary-label{height:22px;min-height:0;font-size:9px;line-height:11px}
+  #sec-utilities .utility-summary-item strong{height:30px;min-height:0;font-size:11px;white-space:nowrap}
+  #sec-utilities .utilities-summary input{width:100%;min-width:0;height:30px;padding:3px 4px;font-size:11px}
 }
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
