@@ -16,6 +16,18 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 header h1{color:var(--tx);font-size:22px;font-weight:750}
 header #sync{color:var(--tx);font-size:13px;font-weight:600}
+@media (max-width:480px){
+  header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  header h1{grid-column:1;grid-row:1;font-size:clamp(18px,5vw,22px);line-height:1.2}
+  header #sync{grid-column:1;grid-row:2}
+  header #tx-retry{grid-column:1 / -1;grid-row:3}
+  header #sign-out{grid-column:2;grid-row:1 / span 2}
+  #sec-utilities .utilities-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #sec-utilities .utility-summary-item{min-width:0}
+  #sec-utilities .utility-summary-label{min-height:26px;font-size:10px;line-height:12px}
+  #sec-utilities .utility-summary-item strong{font-size:11px;white-space:nowrap}
+  #sec-utilities .utilities-summary input{width:100%;min-width:0;padding:4px;font-size:11px}
+}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 #sec-add .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -129,7 +141,7 @@ body.is-member #ledger input#led-open::-webkit-inner-spin-button {
 #sec-utilities .utility-summary-item strong,#sec-utilities .utility-summary-item input{font-size:12px;font-weight:600;line-height:16px}
 #sec-utilities .utility-summary-item strong{min-height:38px;display:flex;align-items:center}
 #sec-utilities .utilities-summary input{width:170px;height:38px;padding:4px 6px;font-size:12px;font-weight:600}
-#sec-utilities .utility-table-actions{display:flex;justify-content:flex-end;margin:0 0 8px}
+#sec-utilities .utility-table-actions{display:flex;justify-content:flex-start;margin:0 0 8px}
 #sec-utilities #utilities-status{min-height:0;margin-top:4px}
 #sec-utilities #utilities-status:empty{display:none}
 #sec-utilities th[colspan] span{vertical-align:middle}
