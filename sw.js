@@ -1,9 +1,7 @@
-const CACHE_NAME = "finante-familie-shell-v1";
-const SUPABASE_CDN_PREFIX = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/";
+const CACHE_NAME = "finante-familie-shell-v2";
 
 const SHELL_ASSETS = [
   "/",
-  "/index.html",
   "/app.css?v=mobile-summary-4",
   "/app.js",
   "/manifest.js",
@@ -46,10 +44,8 @@ self.addEventListener("activate", (event) => {
 
 function isCacheableStaticRequest(request, url) {
   if (request.method !== "GET") return false;
-  if (url.origin === self.location.origin) {
-    return !url.pathname.startsWith("/api/");
-  }
-  return request.url.startsWith(SUPABASE_CDN_PREFIX);
+  if (url.origin !== self.location.origin) return false;
+  return !url.pathname.startsWith("/api/");
 }
 
 self.addEventListener("fetch", (event) => {
@@ -60,16 +56,16 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
-        const cachedPage = await cache.match("/index.html") || await cache.match("/");
+        const cachedPage = await cache.match("/");
         const networkPromise = fetch(request)
           .then((response) => {
-            if (response && response.ok && url.pathname === "/") {
-              cache.put("/index.html", response.clone());
+            if (response && response.ok && !response.redirected && url.pathname === "/") {
+              cache.put("/", response.clone());
             }
             return response;
           })
           .catch(() => cachedPage);
-        return cachedPage || networkPromise;
+        return (cachedPage && !cachedPage.redirected) ? cachedPage : networkPromise;
       })
     );
     return;
@@ -80,7 +76,7 @@ self.addEventListener("fetch", (event) => {
       const cachedResponse = await cache.match(request);
       const networkPromise = fetch(request)
         .then((response) => {
-          if (response && (response.ok || response.type === "opaque")) {
+          if (response && response.ok && !response.redirected) {
             cache.put(request, response.clone());
           }
           return response;
