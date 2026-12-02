@@ -146,11 +146,13 @@ const {
 let SB=null,metaT=null;const FLAG="finante-familie-sb-sync-v1",LOCAL=S.tx.slice();
 let metaDirty=false,rPend=false,metaReady=false;
 function showAuth(message=""){
+  const splash=$("boot-splash");if(splash)splash.hidden=true;
   $("app-root").hidden=true;
   $("auth-gate").hidden=false;
   if(message)$("auth-status").textContent=message;
 }
 function showApp(session){
+  const splash=$("boot-splash");if(splash)splash.hidden=true;
   $("auth-gate").hidden=true;
   $("app-root").hidden=false;
   const signOut=$("sign-out");

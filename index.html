@@ -24,12 +24,30 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="preconnect" href="https://mhewhrvnimstlgwssxej.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="/app.js">
+<link rel="modulepreload" href="/modules/config.js">
+<link rel="modulepreload" href="/modules/supabase.js">
+<link rel="modulepreload" href="/modules/supabase-public-config.js">
+<link rel="modulepreload" href="/modules/member-access.js">
+<link rel="modulepreload" href="/modules/reports.js">
+<link rel="modulepreload" href="/modules/backup.js">
+<link rel="modulepreload" href="/modules/investments.js">
+<link rel="modulepreload" href="/modules/utilities.js">
+<link rel="modulepreload" href="/modules/local-state.js">
+<link rel="modulepreload" href="/modules/csv.js">
+<link rel="modulepreload" href="/modules/transaction-outbox.js">
 <script src="/manifest.js" defer></script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
 <link rel="stylesheet" href="/app.css?v=mobile-summary-4">
 </head>
 <body>
+<section id="boot-splash">
+  <div class="card" style="padding:20px">
+    <h1 style="margin:0 0 6px;font-size:20px">Finanțe familie</h1>
+    <p class="mut" style="margin:0">Se deschide aplicația…</p>
+  </div>
+</section>
 <section id="auth-gate" hidden>
   <div class="card">
     <h1 style="margin-bottom:8px">Finanțe familie</h1>
