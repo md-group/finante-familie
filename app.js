@@ -391,16 +391,6 @@ function applyStatePayload(m){
     }
     currentUserRole=roleRow.role;
     currentUserId=sessionData.session.user.id;
-    const outboxLoad=await txOutbox.load(currentUserId);
-    if(!outboxLoad.ok){
-      console.error("Transaction outbox load error:",outboxLoad.error);
-      transactionSyncIssue=txOutbox.isBlocked()
-        ?"Coada locală de sincronizare este invalidă; datele ei au fost păstrate."
-        :"Coada locală de sincronizare nu poate fi citită.";
-    }else if(txOutbox.getPendingCount()){
-      transactionSyncIssue="Se reîncearcă sincronizarea modificărilor locale.";
-    }
-    if(txOutbox.getPendingCount())await flushTxOutbox();
     if(currentUserRole==="member"){
       setMemberMode(true);
       try{
@@ -419,6 +409,21 @@ function applyStatePayload(m){
         utilities:createDefaultUtilities()
       });
       initMemberAdminEvents();
+      applyMemberPermissions();
+    }
+    // Show app shell immediately (admin sees cached local data; member sees clean empty shell while loading)
+    showApp(sessionData.session);
+    safeRender();
+    setSyncStatus("Se sincronizează…");
+
+    const outboxLoad=await txOutbox.load(currentUserId);
+    if(!outboxLoad.ok){
+      console.error("Transaction outbox load error:",outboxLoad.error);
+      transactionSyncIssue=txOutbox.isBlocked()
+        ?"Coada locală de sincronizare este invalidă; datele ei au fost păstrate."
+        :"Coada locală de sincronizare nu poate fi citită.";
+    }else if(txOutbox.getPendingCount()){
+      transactionSyncIssue="Se reîncearcă sincronizarea modificărilor locale.";
     }
 
     const loadTransactions=async()=>{
@@ -524,10 +529,8 @@ function applyStatePayload(m){
       }
     };
 
-    // 1. Initial transactions & state load
-    await loadTransactions();
-    await loadState();
-    showApp(sessionData.session);
+    // 1. Initial transactions & state load in parallel
+    await Promise.all([loadTransactions(),loadState()]);
     setSyncStatus("Sincronizat cu Supabase ☁️");
 
     // 2. Realtime subscriptions
