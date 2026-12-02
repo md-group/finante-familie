@@ -364,6 +364,12 @@ function applyStatePayload(m){
   if(currentUserRole==="admin")persistLocalState();
 }
 
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("Service worker registration failed:",err));
+  });
+}
+
 (async()=>{
   if(!window.supabase||!window.supabase.createClient){
     showAuth("Nu s-a încărcat serviciul de autentificare. Reîncarcă pagina.");
