@@ -38,6 +38,10 @@ Transaction writes and deletions are stored in a per-user browser outbox until S
 
 The Vercel Git connection is already active. The public Supabase URL and anon key have one source in `modules/supabase-public-config.js`, shared by the browser client and the Vercel API. The anon key is designed to be public; never put a `service_role` key in this file. Live exchange rates and crypto/stock prices use the Vercel serverless route at `/api/market-data`, which reads `TWELVE_DATA_API_KEY` from the Vercel environment. Add that variable to the Production and Preview environments in Vercel; never commit the key or expose it in `index.html`. The route requires a valid family-member session, limits upstream requests to six concurrent calls, and keeps each symbol set in function memory for five minutes. It uses Twelve Data's `/exchange_rate` endpoint for EUR/RON, USD/RON, and crypto/USD pairs, and `/price` for stock symbols. A push to `main` triggers a production deployment, and pull requests get preview deployments.
 
+## Offline app updates
+
+Static app files use a cache-first response with background refresh. When the shell changes, increment `CACHE_NAME` in `sw.js`; the new worker installs the shell, takes control, and open tabs show a reload button. Users can choose when to reload, so unsaved form entries are not interrupted. Keep `/sw.js` on `Cache-Control: public, max-age=0, must-revalidate` so browsers check for worker updates.
+
 ## Working loop
 
 ```sh

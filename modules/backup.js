@@ -1,4 +1,5 @@
 import { createDefaultUtilities, normalizeUtilities } from "/modules/utilities.js";
+import { normalizeAccounts, normalizeTransaction, normalizeTransfers } from "/modules/data-validation.js";
 
 export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate }) {
   function showMessage(text, isError) {
@@ -73,28 +74,25 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     } catch {
       return null;
     }
+    let accs;
+    let transfers;
+    try {
+      accs = normalizeAccounts(data.accs === undefined ? defAccs() : data.accs);
+      transfers = normalizeTransfers(data.tr === undefined ? [] : data.tr, accs);
+    } catch (error) {
+      return { validationError: error.message };
+    }
     const arrayOrEmpty = input => Array.isArray(input) ? input : [];
     const transactions = [];
+    const transactionIds = new Set();
     let invalidTransactions = 0;
     data.tx.forEach(transaction => {
-      if (transaction && /^\d{4}-\d{2}-\d{2}$/.test(transaction.d)
-        && (transaction.t === "v" || transaction.t === "c")
-        && Number(transaction.a) > 0
-        && typeof transaction.c === "string"
-        && typeof transaction.acc === "string"
-        && typeof transaction.cat === "string") {
-        transactions.push({
-          id: typeof transaction.id === "string" && transaction.id ? transaction.id : uid(),
-          d: transaction.d,
-          t: transaction.t,
-          a: Number(transaction.a),
-          c: transaction.c,
-          acc: transaction.acc,
-          cat: transaction.cat,
-          who: "",
-          n: typeof transaction.n === "string" ? transaction.n : ""
-        });
-      } else {
+      try {
+        const normalized = normalizeTransaction({ ...transaction, id: transaction?.id || uid() });
+        if (transactionIds.has(normalized.id)) throw new Error("Duplicate transaction ID");
+        transactionIds.add(normalized.id);
+        transactions.push(normalized);
+      } catch {
         invalidTransactions++;
       }
     });
@@ -117,14 +115,18 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
       rem: arrayOrEmpty(data.rem),
       taxCry: data.taxCry || "",
       sav: arrayOrEmpty(data.sav),
-      accs: Array.isArray(data.accs) ? data.accs : defAccs(),
-      tr: Array.isArray(data.tr) ? data.tr : [],
+      accs,
+      tr: transfers,
       utilities
     };
   }
 
   function askToImport(text) {
     const backup = parseBackup(text);
+    if (backup?.validationError) {
+      showMessage("Copia de rezervă respinsă: " + backup.validationError + ". Datele curente nu au fost modificate.", true);
+      return;
+    }
     if (!backup) {
       showMessage("Conținutul nu e o copie de rezervă validă a aplicației.", true);
       return;

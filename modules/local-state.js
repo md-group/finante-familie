@@ -1,3 +1,5 @@
+import { normalizeAccounts, normalizeTransactions, normalizeTransfers } from "/modules/data-validation.js";
+
 const ARRAY_FIELDS = [
   "accs", "tr", "cry", "cryF", "stk", "stkF", "px", "cpx", "hist", "goals", "rem", "sav"
 ];
@@ -7,26 +9,16 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isTransaction(value) {
-  const date = typeof value?.d === "string" ? new Date(value.d + "T00:00:00Z") : null;
-  return isRecord(value)
-    && typeof value.id === "string"
-    && /^\d{4}-\d{2}-\d{2}$/.test(value.d)
-    && Number.isFinite(date?.getTime())
-    && date.toISOString().slice(0, 10) === value.d
-    && (value.t === "v" || value.t === "c")
-    && Number.isFinite(Number(value.a))
-    && typeof value.c === "string"
-    && typeof value.acc === "string"
-    && typeof value.cat === "string";
-}
-
 function normalizeState(parsed, defaults) {
-  if (!isRecord(parsed) || !Array.isArray(parsed.tx) || !parsed.tx.every(isTransaction)) {
-    throw new Error("Invalid local transaction state");
+  if (!isRecord(parsed)) throw new Error("Invalid local state");
+  let transactions;
+  try {
+    transactions = normalizeTransactions(parsed.tx);
+  } catch (error) {
+    throw new Error("Invalid local transaction state", { cause: error });
   }
 
-  const state = { ...defaults, tx: parsed.tx };
+  const state = { ...defaults, tx: transactions };
   ARRAY_FIELDS.forEach(field => {
     if (parsed[field] === undefined || parsed[field] === null) return;
     if (!Array.isArray(parsed[field]) || !parsed[field].every(isRecord)) {
@@ -39,6 +31,12 @@ function normalizeState(parsed, defaults) {
     if (!isRecord(parsed[field])) throw new Error("Invalid local state field: " + field);
     state[field] = parsed[field];
   });
+  try {
+    state.accs = normalizeAccounts(state.accs);
+    state.tr = normalizeTransfers(state.tr, state.accs);
+  } catch (error) {
+    throw new Error("Invalid local account or transfer state", { cause: error });
+  }
   if (parsed.fxMeta !== undefined && parsed.fxMeta !== null && !isRecord(parsed.fxMeta)) {
     throw new Error("Invalid local state field: fxMeta");
   }

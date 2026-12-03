@@ -1,0 +1,114 @@
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+const CURRENCIES = new Set(["RON", "EUR", "USD"]);
+
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function finiteNumber(value) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+export function normalizeAccounts(value) {
+  if (!Array.isArray(value)) throw new Error("Lista de conturi invalidă");
+  const ids = new Set();
+  const names = new Set();
+  return value.map(account => {
+    if (!isRecord(account) || typeof account.id !== "string" || !account.id.trim() || account.id.trim() !== account.id || account.id.length > 200
+      || typeof account.acc !== "string" || !account.acc.trim() || account.acc.trim().length > 200) {
+      throw new Error("Un cont are identificatorul sau numele invalid");
+    }
+    const id = account.id;
+    const name = account.acc.trim();
+    const currency = account.cur ?? "RON";
+    const type = account.type ?? (/^cash/i.test(name) ? "cash" : "bank");
+    const openingBalance = account.open === undefined || account.open === null || account.open === ""
+      ? 0
+      : finiteNumber(account.open);
+    if (ids.has(id)) throw new Error("Lista de conturi conține identificatori duplicați");
+    if (typeof currency !== "string" || !CURRENCIES.has(currency)) throw new Error(`Monedă invalidă pentru contul „${name}”`);
+    if (type !== "cash" && type !== "bank") throw new Error(`Tip invalid pentru contul „${name}”`);
+    if (openingBalance === null) throw new Error(`Sold inițial invalid pentru contul „${name}”`);
+    const uniqueName = `${name.toLocaleLowerCase("ro-RO")}\u0000${currency}`;
+    if (names.has(uniqueName)) throw new Error(`Cont duplicat: „${name}” în ${currency}`);
+    ids.add(id);
+    names.add(uniqueName);
+    return { ...account, id, acc: name, cur: currency, type, open: openingBalance };
+  });
+}
+
+export function normalizeTransfers(value, accounts) {
+  if (!Array.isArray(value)) throw new Error("Lista de transferuri invalidă");
+  const accountsById = new Map(normalizeAccounts(accounts).map(account => [account.id, account]));
+  const ids = new Set();
+  return value.map(transfer => {
+    if (!isRecord(transfer) || typeof transfer.id !== "string" || !transfer.id.trim() || transfer.id.trim() !== transfer.id || transfer.id.length > 200
+      || !validDate(transfer.d) || typeof transfer.from !== "string" || typeof transfer.to !== "string"
+      || !transfer.from || !transfer.to) {
+      throw new Error("Un transfer are identificatorul, data sau conturile invalide");
+    }
+    if (ids.has(transfer.id)) throw new Error("Lista de transferuri conține identificatori duplicați");
+    const from = accountsById.get(transfer.from);
+    const to = accountsById.get(transfer.to);
+    if (!from || !to) throw new Error("Un transfer face referire la un cont inexistent");
+    if (from.id === to.id) throw new Error("Un transfer nu poate avea același cont la plecare și la destinație");
+    const amount = finiteNumber(transfer.a);
+    const received = transfer.b === undefined || transfer.b === null || transfer.b === ""
+      ? (from.cur === to.cur ? amount : null)
+      : finiteNumber(transfer.b);
+    if (amount === null || amount <= 0 || received === null || received <= 0) {
+      throw new Error("Sumele unui transfer trebuie să fie finite și mai mari decât zero");
+    }
+    if (from.cur === to.cur && Math.abs(amount - received) > 0.000001) {
+      throw new Error("Sumele transferului trebuie să fie egale când conturile au aceeași monedă");
+    }
+    if (transfer.n !== undefined && transfer.n !== null && typeof transfer.n !== "string") {
+      throw new Error("Nota unui transfer trebuie să fie text");
+    }
+    ids.add(transfer.id);
+    return { ...transfer, a: amount, b: received, n: typeof transfer.n === "string" ? transfer.n : "" };
+  });
+}
+
+export function normalizeTransaction(value) {
+  const date = typeof value?.d === "string" ? new Date(value.d + "T00:00:00Z") : null;
+  const amount = typeof value?.a === "number" ? value.a : Number(value?.a);
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id.trim() || value.id.length > 200
+    || !/^\d{4}-\d{2}-\d{2}$/.test(value.d)
+    || !Number.isFinite(date?.getTime()) || date.toISOString().slice(0, 10) !== value.d
+    || (value.t !== "v" && value.t !== "c") || !Number.isFinite(amount) || amount <= 0
+    || typeof value.c !== "string" || !value.c.trim() || value.c.length > 10
+    || typeof value.acc !== "string" || !value.acc.trim() || value.acc.length > 200
+    || typeof value.cat !== "string" || !value.cat.trim() || value.cat.length > 200
+    || (value.n !== undefined && value.n !== null && typeof value.n !== "string")) {
+    throw new Error("Tranzacție invalidă");
+  }
+  return {
+    id: value.id,
+    d: value.d,
+    t: value.t,
+    a: amount,
+    c: value.c,
+    acc: value.acc,
+    cat: value.cat,
+    n: typeof value.n === "string" ? value.n : ""
+  };
+}
+
+export function normalizeTransactions(value) {
+  if (!Array.isArray(value)) throw new Error("Lista de tranzacții trebuie să fie un tablou");
+  const ids = new Set();
+  return value.map(transaction => {
+    const normalized = normalizeTransaction(transaction);
+    if (ids.has(normalized.id)) throw new Error("Lista de tranzacții conține identificatori duplicați");
+    ids.add(normalized.id);
+    return normalized;
+  });
+}

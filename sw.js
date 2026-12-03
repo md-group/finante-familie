@@ -1,4 +1,4 @@
-const CACHE_NAME = "finante-familie-shell-v2";
+const CACHE_NAME = "finante-familie-shell-v3";
 
 const SHELL_ASSETS = [
   "/",
@@ -14,6 +14,7 @@ const SHELL_ASSETS = [
   "/modules/backup.js",
   "/modules/config.js",
   "/modules/csv.js",
+  "/modules/data-validation.js",
   "/modules/investments.js",
   "/modules/local-state.js",
   "/modules/member-access.js",
@@ -48,41 +49,32 @@ function isCacheableStaticRequest(request, url) {
   return !url.pathname.startsWith("/api/");
 }
 
+function updateCache(request, cache, cacheKey) {
+  return fetch(request)
+    .then(async (response) => {
+      if (response && response.ok && !response.redirected) {
+        await cache.put(cacheKey, response.clone());
+      }
+      return response;
+    })
+    .catch(() => null);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (!isCacheableStaticRequest(request, url)) return;
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cachedPage = await cache.match("/");
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response && response.ok && !response.redirected && url.pathname === "/") {
-              cache.put("/", response.clone());
-            }
-            return response;
-          })
-          .catch(() => cachedPage);
-        return (cachedPage && !cachedPage.redirected) ? cachedPage : networkPromise;
-      })
-    );
-    return;
-  }
+  const cacheKey = request.mode === "navigate" ? "/" : request;
+  const cachePromise = caches.open(CACHE_NAME);
+  const updatePromise = cachePromise.then((cache) => updateCache(request, cache, cacheKey));
+  event.waitUntil(updatePromise.then(() => undefined));
 
   event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cachedResponse = await cache.match(request);
-      const networkPromise = fetch(request)
-        .then((response) => {
-          if (response && response.ok && !response.redirected) {
-            cache.put(request, response.clone());
-          }
-          return response;
-        })
-        .catch(() => cachedResponse);
-      return cachedResponse || networkPromise;
+    cachePromise.then(async (cache) => {
+      const cachedResponse = await cache.match(cacheKey);
+      if (cachedResponse) return cachedResponse;
+      return (await updatePromise) || Response.error();
     })
   );
 });

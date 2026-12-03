@@ -1,29 +1,9 @@
+import { normalizeTransaction } from "/modules/data-validation.js";
+
 const OUTBOX_KEY_PREFIX = "finante-familie-tx-outbox-v1:";
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function normalizeTransaction(value) {
-  const date = typeof value?.d === "string" ? new Date(value.d + "T00:00:00Z") : null;
-  if (!isRecord(value) || typeof value.id !== "string" || !value.id
-    || !/^\d{4}-\d{2}-\d{2}$/.test(value.d)
-    || !Number.isFinite(date?.getTime()) || date.toISOString().slice(0, 10) !== value.d
-    || (value.t !== "v" && value.t !== "c") || !Number.isFinite(Number(value.a))
-    || Number(value.a) <= 0 || typeof value.c !== "string"
-    || typeof value.acc !== "string" || typeof value.cat !== "string") {
-    throw new Error("Invalid transaction in local outbox");
-  }
-  return {
-    id: value.id,
-    d: value.d,
-    t: value.t,
-    a: Number(value.a),
-    c: value.c,
-    acc: value.acc,
-    cat: value.cat,
-    n: typeof value.n === "string" ? value.n : ""
-  };
 }
 
 function normalizeOperation(value) {

@@ -8,6 +8,7 @@ import { createDefaultUtilities, normalizeUtilities, createUtilities } from "/mo
 import { readLocalState, writeLocalState } from "/modules/local-state.js";
 import { quoteCsvText } from "/modules/csv.js";
 import { createTransactionOutbox } from "/modules/transaction-outbox.js";
+import { normalizeAccounts, normalizeTransaction, normalizeTransactions, normalizeTransfers } from "/modules/data-validation.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 let localStateIssue="",lastSyncMessage="",transactionSyncIssue="",transactionLoadIssue="";
@@ -155,6 +156,7 @@ function showApp(session){
   const splash=$("boot-splash");if(splash)splash.hidden=true;
   $("auth-gate").hidden=true;
   $("app-root").hidden=false;
+  if(currentUserRole==="admin"&&!metaReady)preloadMetaBaseline=statePayload();
   const signOut=$("sign-out");
   signOut.title=session&&session.user?session.user.email||"": "";
 }
@@ -199,8 +201,18 @@ function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.f
 function jsonEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function changedMeta(payload){const changes={};Object.keys(payload).forEach(k=>{if(!jsonEqual(payload[k],lastSyncedMeta[k]))changes[k]=payload[k]});return changes}
 let metaWaiters=[];
+let preloadMetaBaseline=null,preloadMetaChanges={};
 function pushMeta(immediate=false){
-  if(!SB||!metaReady||currentUserRole!=="admin"||memberAccess.isMemberMode())return Promise.resolve(false);
+  if(!SB||currentUserRole!=="admin"||memberAccess.isMemberMode())return Promise.resolve(false);
+  if(!metaReady){
+    const current=statePayload();
+    const baseline=preloadMetaBaseline||current;
+    Object.keys(current).forEach(key=>{
+      if(!jsonEqual(current[key],baseline[key]))preloadMetaChanges[key]=current[key];
+    });
+    persistLocalState();
+    return Promise.resolve(false);
+  }
   metaDirty=true;clearTimeout(metaT);
   const result=new Promise(resolve=>metaWaiters.push(resolve));
   const id=metaT=setTimeout(async()=>{
@@ -208,26 +220,27 @@ function pushMeta(immediate=false){
     try{
       const stateObj=statePayload(),changes=changedMeta(stateObj);
       if(!Object.keys(changes).length){synced=true;return}
-      const {data:nextVersion,error}=await SB.rpc("patch_app_state",{changes:changes,expected_version:metaVersion});
-      if(error){
-        if(error.message==="app_state_conflict"){
-          const {data:latest,error:loadError}=await SB.from("app_state").select("data,version").eq("id","state").maybeSingle();
-          if(loadError)throw loadError;
-          if(latest){
-            applyStatePayload(latest.data||{});
-            Object.keys(changes).forEach(k=>{S[k]=changes[k]});
-            lastSyncedMeta=latest.data||{};
-            metaVersion=Number(latest.version)||0;
-            persistLocalState();
-            safeRender();
-          }
-          setSyncStatus("Setările s-au schimbat pe alt dispozitiv. Modificarea ta rămâne aici; salveaz-o din nou.");
+      let {data:nextVersion,error}=await SB.rpc("patch_app_state",{changes:changes,expected_version:metaVersion});
+      if(error?.message==="app_state_conflict"){
+        const {data:latest,error:loadError}=await SB.from("app_state").select("data,version").eq("id","state").maybeSingle();
+        if(loadError)throw loadError;
+        const latestData=latest?.data||{};
+        applyStatePayload(latestData);
+        Object.keys(changes).forEach(k=>{S[k]=changes[k]});
+        lastSyncedMeta=latestData;
+        metaVersion=Number(latest?.version)||0;
+        persistLocalState();
+        safeRender();
+
+        ({data:nextVersion,error}=await SB.rpc("patch_app_state",{changes:changes,expected_version:metaVersion}));
+        if(error?.message==="app_state_conflict"){
+          setSyncStatus("Setările s-au schimbat din nou pe alt dispozitiv. Modificarea ta este păstrată local; schimbă din nou o valoare pentru a reîncerca.");
           return;
         }
-        throw error;
       }
+      if(error)throw error;
       metaVersion=Number(nextVersion)||metaVersion+1;
-      lastSyncedMeta=stateObj;
+      lastSyncedMeta={...lastSyncedMeta,...changes};
       synced=true;
       setSyncStatus("Sincronizat cu Supabase ☁️");
     }catch(e){
@@ -338,9 +351,11 @@ async function delTx(id){
 function addTx(o){S.tx.push(o);pushTx(o)}
 function applyStatePayload(m){
   if(!m||typeof m!=="object")return;
+  const accounts=normalizeAccounts(Array.isArray(m.accs)?m.accs:defAccs());
+  const transfers=normalizeTransfers(Array.isArray(m.tr)?m.tr:[],accounts);
   S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;
-  S.accs=Array.isArray(m.accs)?m.accs:defAccs();
-  S.tr=Array.isArray(m.tr)?m.tr:[];
+  S.accs=accounts;
+  S.tr=transfers;
   S.cry=Array.isArray(m.cry)?m.cry:[];
   S.cryF=Array.isArray(m.cryF)?m.cryF:[{id:"cf1",plat:"Revolut X",amt:0}];
   S.stk=Array.isArray(m.stk)?m.stk:[];
@@ -365,6 +380,14 @@ function applyStatePayload(m){
 }
 
 if("serviceWorker" in navigator){
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(hadController&&navigator.serviceWorker.controller){
+      $("app-update").hidden=false;
+    }
+    hadController=!!navigator.serviceWorker.controller;
+  });
+  $("app-update-reload").addEventListener("click",()=>location.reload());
   window.addEventListener("load",()=>{
     navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("Service worker registration failed:",err));
   });
@@ -468,15 +491,24 @@ if("serviceWorker" in navigator){
         txData.push(...rows);
         if(rows.length<TRANSACTION_PAGE_SIZE)break;
       }
+      let remoteRows;
+      try {
+        remoteRows=normalizeTransactions(txData||[]);
+      } catch(error) {
+        console.error("Invalid transaction data received from Supabase:",error);
+        transactionLoadIssue="Supabase a returnat tranzacții invalide; datele nu au fost încărcate.";
+        setSyncStatus("Eroare la validarea tranzacțiilor");
+        return false;
+      }
       let reconciliationRequired=false;
       if(currentUserRole==="admin"){
         let done=false;try{done=localStorage.getItem(FLAG)==="1"}catch(e){}
         if(!done&&LOCAL.length>0){
           reconciliationRequired=true;
-          const existingIds=new Set((txData||[]).map(x=>x.id));
+          const existingIds=new Set(remoteRows.map(x=>x.id));
           for(const lx of LOCAL){
             if(!existingIds.has(lx.id)){
-              txData.push(lx);
+              remoteRows.push(normalizeTransaction(lx));
               const queued=await txOutbox.enqueueUpsert(lx);
               if(!queued.ok){
                 console.error("Local transaction reconciliation queue error:",queued.error);
@@ -486,7 +518,6 @@ if("serviceWorker" in navigator){
           }
         }
       }
-      const remoteRows=(txData||[]).map(r=>({id:r.id,d:r.d,t:r.t,a:parseFloat(r.a),c:r.c,acc:r.acc,cat:r.cat,n:r.n||""}));
       S.tx=txOutbox.applyTo(remoteRows);
       transactionLoadIssue="";
       if(currentUserRole==="admin")persistLocalState();
@@ -533,6 +564,13 @@ if("serviceWorker" in navigator){
         lastSyncedMeta=stateRow.data||{};
         metaVersion=Number(stateRow.version)||0;
         metaReady=true;
+        const pendingKeys=Object.keys(preloadMetaChanges);
+        pendingKeys.forEach(key=>{S[key]=preloadMetaChanges[key]});
+        preloadMetaChanges={};
+        if(pendingKeys.length){
+          persistLocalState();
+          await pushMeta(true);
+        }
         applyMemberPermissions();updateMemberAccessUI();
         safeRender();
         if(!fxTried){fxTried=true;fxUpdate(false)}
@@ -550,10 +588,10 @@ if("serviceWorker" in navigator){
     SB.channel("rt-tx")
       .on("postgres_changes",{event:"*",schema:"public",table:"transactions"},payload=>{
         if(payload.eventType==="INSERT"){
-          const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
+          let row;try{row=normalizeTransaction(payload.new)}catch(error){console.error("Invalid realtime transaction:",error);return}
           if(!S.tx.some(x=>x.id===row.id)){S.tx.push(row);S.tx=txOutbox.applyTo(S.tx);if(currentUserRole==="admin")persistLocalState();safeRender()}
         }else if(payload.eventType==="UPDATE"){
-          const row={id:payload.new.id,d:payload.new.d,t:payload.new.t,a:parseFloat(payload.new.a),c:payload.new.c,acc:payload.new.acc,cat:payload.new.cat,n:payload.new.n||""};
+          let row;try{row=normalizeTransaction(payload.new)}catch(error){console.error("Invalid realtime transaction:",error);return}
           const idx=S.tx.findIndex(x=>x.id===row.id);
           if(idx!==-1){S.tx[idx]=row;S.tx=txOutbox.applyTo(S.tx);if(currentUserRole==="admin")persistLocalState();safeRender()}
         }else if(payload.eventType==="DELETE"){
@@ -829,8 +867,10 @@ $("acc-toggle").onclick=()=>{const f=$("acc-form"),h=f.style.display==="none";f.
 $("ac-add").onclick=()=>{
   const raw=$("ac-name").value.trim(),cash=$("ac-type").value==="Cash",cur=$("ac-cur").value,m=$("ac-msg");
   if(!raw){m.textContent="Scrie un nume.";return}
-  if(S.accs.some(r=>r.acc.toLowerCase()===raw.toLowerCase()&&r.cur===cur)){m.textContent="Există deja acest cont în "+cur+".";return}
-  S.accs.push({id:uid(),acc:raw,cur:cur,type:cash?"cash":"bank",open:num($("ac-open").value)});
+  let accounts;
+  try{accounts=normalizeAccounts([...S.accs,{id:uid(),acc:raw,cur:cur,type:cash?"cash":"bank",open:num($("ac-open").value)}])}
+  catch(error){m.textContent=error.message;return}
+  S.accs=accounts;
   $("ac-name").value="";$("ac-open").value="";m.textContent="";save();render();
 };
 
@@ -903,7 +943,11 @@ $("tr-add").onclick=()=>{
   if(!(b>0)){m.textContent="Introdu suma primită de contul destinatar.";return}
   const o={id:trEdit||uid(),d:$("tr-d").value||today(),from:f.id,to:t.id,a:a,b:b,n:$("tr-n").value.trim()};
   const i=trEdit?S.tr.findIndex(z=>z.id===trEdit):-1;
-  if(i>=0)S.tr[i]=o;else S.tr.push(o);
+  const nextTransfers=S.tr.slice();
+  if(i>=0)nextTransfers[i]=o;else nextTransfers.push(o);
+  let transfers;
+  try{transfers=normalizeTransfers(nextTransfers,S.accs)}catch(error){m.textContent=error.message;return}
+  S.tr=transfers;
   const was=!!trEdit;trReset();save();render();m.textContent=was?"Transferul a fost modificat.":"Transferul a fost adăugat.";
 };
 $("tr-list").onclick=e=>{
