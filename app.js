@@ -386,18 +386,23 @@ if("serviceWorker" in navigator){
     });
     setSyncStatus("Se conectează la Supabase…");
 
-    // 0. Resolve server-enforced family role
-    const {data:roleRow,error:roleErr}=await SB.from("family_members").select("role").eq("user_id",sessionData.session.user.id).maybeSingle();
-    if(roleErr){
-      console.error("Family role lookup error",roleErr);
-      showAuth("Nu s-a putut verifica rolul contului. Accesul este blocat; reîncarcă pagina și încearcă din nou.");
-      return;
+    // 0. Resolve server-enforced family role (fast path from JWT app_metadata, fallback to DB)
+    const jwtRole=sessionData.session.user&&sessionData.session.user.app_metadata&&sessionData.session.user.app_metadata.family_role;
+    let resolvedRole=["admin","member"].includes(jwtRole)?jwtRole:null;
+    if(!resolvedRole){
+      const {data:roleRow,error:roleErr}=await SB.from("family_members").select("role").eq("user_id",sessionData.session.user.id).maybeSingle();
+      if(roleErr){
+        console.error("Family role lookup error",roleErr);
+        showAuth("Nu s-a putut verifica rolul contului. Accesul este blocat; reîncarcă pagina și încearcă din nou.");
+        return;
+      }
+      resolvedRole=roleRow&&["admin","member"].includes(roleRow.role)?roleRow.role:null;
     }
-    if(!roleRow||!["admin","member"].includes(roleRow.role)){
+    if(!resolvedRole){
       showAuth("Contul nu are un rol de familie autorizat. Contactează administratorul familiei.");
       return;
     }
-    currentUserRole=roleRow.role;
+    currentUserRole=resolvedRole;
     currentUserId=sessionData.session.user.id;
     if(currentUserRole==="member"){
       setMemberMode(true);
