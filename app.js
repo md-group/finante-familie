@@ -407,13 +407,14 @@ function applyStatePayload(m){
 
 if("serviceWorker" in navigator){
   let hadController=!!navigator.serviceWorker.controller;
+  let reloadingForUpdate=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
-    if(hadController&&navigator.serviceWorker.controller){
-      $("app-update").hidden=false;
+    if(hadController&&navigator.serviceWorker.controller&&!reloadingForUpdate){
+      reloadingForUpdate=true;
+      location.reload();
     }
     hadController=!!navigator.serviceWorker.controller;
   });
-  $("app-update-reload").addEventListener("click",()=>location.reload());
   window.addEventListener("load",()=>{
     navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("Service worker registration failed:",err));
   });
