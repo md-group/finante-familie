@@ -34,6 +34,7 @@ if(localCache.error){
 }
 let currentUserRole=null,currentUserId=null;
 let metaVersion=0,lastSyncedMeta={};
+let lastMetaSyncSucceeded=true;
 function save(immediateMeta=false){if(currentUserRole==="admin")persistLocalState();return pushMeta(immediateMeta)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -219,7 +220,10 @@ function changedMeta(payload){const changes={};Object.keys(payload).forEach(k=>{
 let metaWaiters=[];
 let preloadMetaBaseline=null,preloadMetaChanges={};
 function pushMeta(immediate=false){
-  if(!SB||currentUserRole!=="admin"||memberAccess.isMemberMode())return Promise.resolve(false);
+  if(!SB||currentUserRole!=="admin"||memberAccess.isMemberMode()){
+    if(currentUserRole==="admin")lastMetaSyncSucceeded=false;
+    return Promise.resolve(false);
+  }
   if(!metaReady){
     const current=statePayload();
     const baseline=preloadMetaBaseline||current;
@@ -227,6 +231,7 @@ function pushMeta(immediate=false){
       if(!jsonEqual(current[key],baseline[key]))preloadMetaChanges[key]=current[key];
     });
     persistLocalState();
+    lastMetaSyncSucceeded=false;
     return Promise.resolve(false);
   }
   metaDirty=true;clearTimeout(metaT);
@@ -264,6 +269,7 @@ function pushMeta(immediate=false){
       setSyncStatus("Eroare la salvarea setărilor în Supabase. Modificarea rămâne doar pe acest dispozitiv.");
     }
     finally{
+      lastMetaSyncSucceeded=synced;
       if(metaT===id){
         metaT=null;metaDirty=false;
         const waiters=metaWaiters;metaWaiters=[];
@@ -407,14 +413,26 @@ function applyStatePayload(m){
 
 if("serviceWorker" in navigator){
   let hadController=!!navigator.serviceWorker.controller;
-  let reloadingForUpdate=false;
+  let pendingUpdateReload=false,updateReloadTimer=null;
+  function reloadAfterPendingSaves(){
+    if(!pendingUpdateReload)return;
+    if(metaT||metaWaiters.length){
+      updateReloadTimer=setTimeout(reloadAfterPendingSaves,250);
+      return;
+    }
+    pendingUpdateReload=false;
+    updateReloadTimer=null;
+    if(lastMetaSyncSucceeded)location.reload();
+    else $("app-update").hidden=false;
+  }
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
-    if(hadController&&navigator.serviceWorker.controller&&!reloadingForUpdate){
-      reloadingForUpdate=true;
-      location.reload();
+    if(hadController&&navigator.serviceWorker.controller&&!pendingUpdateReload){
+      pendingUpdateReload=true;
+      reloadAfterPendingSaves();
     }
     hadController=!!navigator.serviceWorker.controller;
   });
+  $("app-update-reload").addEventListener("click",()=>location.reload());
   window.addEventListener("load",()=>{
     navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("Service worker registration failed:",err));
   });
