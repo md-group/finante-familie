@@ -8,7 +8,11 @@ import { createDefaultUtilities, normalizeUtilities, createUtilities } from "/mo
 import { readLocalState, writeLocalState } from "/modules/local-state.js";
 import { quoteCsvText } from "/modules/csv.js";
 import { createTransactionOutbox } from "/modules/transaction-outbox.js";
-import { normalizeAccounts, normalizeTransaction, normalizeTransactions, normalizeTransfers } from "/modules/data-validation.js";
+import {
+  normalizeAccounts, normalizeCryptoCash, normalizeCryptoInvestments, normalizeEthereumPrice,
+  normalizeMarketPrices, normalizeSavings, normalizeStockCash, normalizeStockInvestments,
+  normalizeTransaction, normalizeTransactions, normalizeTransfers
+} from "/modules/data-validation.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 let localStateIssue="",lastSyncMessage="",transactionSyncIssue="",transactionLoadIssue="";
@@ -120,13 +124,25 @@ function renderSav(){
   const tot=Object.keys(T).sort().map(k=>fmt(T[k],k)).join(" + ")||"0";
   $("sav").innerHTML=`<table><tr><th>Nume</th><th>Tip</th><th>Valoare</th><th>Monedă</th><th>Dobândă (% pe an)</th><th>Început</th><th>Scadență</th><th class="n">Dobândă estimată (net)</th><th>Ultima modificare</th><th></th></tr>${S.sav.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.kind)}</td><td>${s.id==="rx"?`<input class="bud sv" type="number" step="0.0001" min="0" inputmode="decimal" value="${s.qty||""}" data-id="${s.id}" data-f="qty" placeholder="0"> ETH<div class="mut">≈ ${fmt(parseFloat(s.val)||0,s.cur)}${S.eth&&S.eth.usd>0?` · 1 ETH = ${fmt(S.eth.usd,"USD")}`:""}</div>`:`<input class="bud sv" type="number" step="0.01" inputmode="decimal" value="${s.val}" data-id="${s.id}" data-f="val">`}</td><td><select class="sv" data-id="${s.id}" data-f="cur">${["RON","EUR","USD"].map(c=>`<option${c===s.cur?" selected":""}>${c}</option>`).join("")}</select></td><td>${s.kind==="Crypto"?"":`<input class="bud sv" type="number" step="0.01" inputmode="decimal" value="${s.rate||""}" data-id="${s.id}" data-f="rate">`}</td><td>${s.kind==="Crypto"?"":`<input class="sv" type="date" value="${s.start||""}" data-id="${s.id}" data-f="start">`}</td><td>${s.kind==="Crypto"?"":`<input class="sv" type="date" value="${s.mat||""}" data-id="${s.id}" data-f="mat">${matTxt(s.mat)}${termTxt(s)}`}</td><td class="n">${intTxt(s)}</td><td class="mut">${s.upd||"–"}</td><td><button class="sd" data-id="${s.id}" title="Șterge">×</button></td></tr>`).join("")}</table><div class="sum"><div><span>Total economii</span><b>${tot}</b></div><div><span>Dobândă estimată până la scadențe (net, după impozit 10%)</span><b>${intTot()}</b></div></div>`;
   if(!S.sav.length)$("sav").innerHTML='<span class="mut">Nu ai adăugat economii. Adaugă prima mai jos.</span>';
-  document.querySelectorAll(".sv").forEach(i=>i.onchange=()=>{const s=S.sav.find(z=>z.id===i.dataset.id);if(!s)return;const f=i.dataset.f;s[f]=(f==="val"||f==="qty")?(parseFloat(i.value)||0):i.value;if(f==="qty"||f==="cur")recalcCrypto();s.upd=today();save();renderSav();if(f==="qty"&&s.qty>0&&!(S.eth&&S.eth.usd>0))fxUpdate(true)});
+  document.querySelectorAll(".sv").forEach(i=>i.onchange=()=>{
+    const s=S.sav.find(z=>z.id===i.dataset.id);if(!s)return;
+    const f=i.dataset.f,previous=s[f];
+    s[f]=(f==="val"||f==="qty")?(parseFloat(i.value)||0):i.value;
+    try{S.sav=normalizeSavings(S.sav)}catch(error){s[f]=previous;i.value=previous??"";$("sv-msg").textContent=error.message;return}
+    const updated=S.sav.find(z=>z.id===i.dataset.id);
+    if(f==="qty"||f==="cur")recalcCrypto();
+    updated.upd=today();$("sv-msg").textContent="";save();renderSav();
+    if(f==="qty"&&updated.qty>0&&!(S.eth&&S.eth.usd>0))fxUpdate(true)
+  });
   document.querySelectorAll("button.sd").forEach(b=>b.onclick=()=>{if(armed(b)){S.sav=S.sav.filter(z=>z.id!==b.dataset.id);save();renderSav()}});
 }
 $("sv-add").onclick=()=>{
   const n=$("sv-name").value.trim();if(!n)return;
-  S.sav.push({id:uid(),name:n,kind:$("sv-kind").value,cur:$("sv-cur").value,val:parseFloat($("sv-val").value)||0,rate:$("sv-rate").value.trim(),start:$("sv-start").value,mat:$("sv-mat").value,upd:today()});
-  ["sv-name","sv-val","sv-rate","sv-start","sv-mat"].forEach(i=>{$(i).value=""});save();renderSav();
+  let savings;
+  try{savings=normalizeSavings([...S.sav,{id:uid(),name:n,kind:$("sv-kind").value,cur:$("sv-cur").value,val:parseFloat($("sv-val").value)||0,rate:$("sv-rate").value.trim(),start:$("sv-start").value,mat:$("sv-mat").value,upd:today()}])}
+  catch(error){$("sv-msg").textContent=error.message;return}
+  S.sav=savings;
+  ["sv-name","sv-val","sv-rate","sv-start","sv-mat"].forEach(i=>{$(i).value=""});$("sv-msg").textContent="";save();renderSav();
 };
 
 
@@ -351,17 +367,27 @@ async function delTx(id){
 function addTx(o){S.tx.push(o);pushTx(o)}
 function applyStatePayload(m){
   if(!m||typeof m!=="object")return;
-  const accounts=normalizeAccounts(Array.isArray(m.accs)?m.accs:defAccs());
-  const transfers=normalizeTransfers(Array.isArray(m.tr)?m.tr:[],accounts);
-  S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=m.eth||S.eth;
+  const accounts=normalizeAccounts(m.accs??defAccs());
+  const transfers=normalizeTransfers(m.tr??[],accounts);
+  const savings=normalizeSavings(m.sav??[]);
+  const crypto=normalizeCryptoInvestments(m.cry??[]);
+  const cryptoCash=normalizeCryptoCash(m.cryF??[{id:"cf1",plat:"Revolut X",amt:0}]);
+  const stocks=normalizeStockInvestments(m.stk??[]);
+  const stockCash=normalizeStockCash(m.stkF??[
+    {id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}
+  ]);
+  const stockPrices=normalizeMarketPrices(m.px??[],"acțiuni");
+  const cryptoPrices=normalizeMarketPrices(m.cpx??[],"crypto");
+  const ethereumPrice=normalizeEthereumPrice(m.eth||{});
+  S.fx=m.fx||S.fx;S.fxMeta=m.fxMeta||S.fxMeta;S.eth=ethereumPrice;
   S.accs=accounts;
   S.tr=transfers;
-  S.cry=Array.isArray(m.cry)?m.cry:[];
-  S.cryF=Array.isArray(m.cryF)?m.cryF:[{id:"cf1",plat:"Revolut X",amt:0}];
-  S.stk=Array.isArray(m.stk)?m.stk:[];
-  S.stkF=Array.isArray(m.stkF)?m.stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}];
-  S.px=Array.isArray(m.px)?m.px:[];
-  S.cpx=Array.isArray(m.cpx)?m.cpx:[];
+  S.cry=crypto;
+  S.cryF=cryptoCash;
+  S.stk=stocks;
+  S.stkF=stockCash;
+  S.px=stockPrices;
+  S.cpx=cryptoPrices;
   S.bkAt=m.bkAt||null;
   S.hist=Array.isArray(m.hist)?m.hist:[];
   S.goals=Array.isArray(m.goals)?m.goals:[];
@@ -370,7 +396,7 @@ function applyStatePayload(m){
   S.taxCry=m.taxCry||"";
   S.bud=m.bud||{};
   S.rec=m.rec||{amt:0,cur:"RON",acc:"Cash",day:1};
-  S.sav=Array.isArray(m.sav)?m.sav:[];
+  S.sav=savings;
   S.memberAccess=m.memberAccess||defMemberAccess();
   if(currentUserRole==="admin"&&m.utilities!==undefined)S.utilities=normalizeUtilities(m.utilities);
   if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";

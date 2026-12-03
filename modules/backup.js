@@ -1,5 +1,9 @@
 import { createDefaultUtilities, normalizeUtilities } from "/modules/utilities.js";
-import { normalizeAccounts, normalizeTransaction, normalizeTransfers } from "/modules/data-validation.js";
+import {
+  normalizeAccounts, normalizeCryptoCash, normalizeCryptoInvestments, normalizeEthereumPrice,
+  normalizeMarketPrices, normalizeSavings, normalizeStockCash, normalizeStockInvestments,
+  normalizeTransaction, normalizeTransfers
+} from "/modules/data-validation.js";
 
 export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate }) {
   function showMessage(text, isError) {
@@ -76,13 +80,27 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
     }
     let accs;
     let transfers;
+    const arrayOrEmpty = input => Array.isArray(input) ? input : [];
+    const requiredArray = (input, field) => {
+      if (input === undefined) return [];
+      if (!Array.isArray(input)) throw new Error(`Lista ${field} invalidă`);
+      return input;
+    };
+    let sav, cry, cryF, stk, stkF, px, cpx, eth;
     try {
       accs = normalizeAccounts(data.accs === undefined ? defAccs() : data.accs);
       transfers = normalizeTransfers(data.tr === undefined ? [] : data.tr, accs);
+      sav = normalizeSavings(requiredArray(data.sav, "economii"));
+      cry = normalizeCryptoInvestments(requiredArray(data.cry, "crypto"));
+      cryF = normalizeCryptoCash(requiredArray(data.cryF, "lichidități crypto"));
+      stk = normalizeStockInvestments(requiredArray(data.stk, "acțiuni"));
+      stkF = normalizeStockCash(requiredArray(data.stkF, "lichidități în platforme"));
+      px = normalizeMarketPrices(requiredArray(data.px, "prețuri acțiuni"), "acțiuni");
+      cpx = normalizeMarketPrices(requiredArray(data.cpx, "prețuri crypto"), "crypto");
+      eth = normalizeEthereumPrice(data.eth || {});
     } catch (error) {
       return { validationError: error.message };
     }
-    const arrayOrEmpty = input => Array.isArray(input) ? input : [];
     const transactions = [];
     const transactionIds = new Set();
     let invalidTransactions = 0;
@@ -102,19 +120,19 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
       bud: data.bud && typeof data.bud === "object" ? data.bud : {},
       fx: data.fx || { EUR: 0, USD: 0 },
       fxMeta: data.fxMeta || {},
-      eth: data.eth || {},
-      cry: arrayOrEmpty(data.cry),
-      cryF: arrayOrEmpty(data.cryF),
-      stk: arrayOrEmpty(data.stk),
-      stkF: arrayOrEmpty(data.stkF),
-      px: arrayOrEmpty(data.px),
-      cpx: arrayOrEmpty(data.cpx),
+      eth,
+      cry,
+      cryF,
+      stk,
+      stkF,
+      px,
+      cpx,
       hist: arrayOrEmpty(data.hist),
       goals: arrayOrEmpty(data.goals),
       ef: data.ef || { months: 6, src: null },
       rem: arrayOrEmpty(data.rem),
       taxCry: data.taxCry || "",
-      sav: arrayOrEmpty(data.sav),
+      sav,
       accs,
       tr: transfers,
       utilities

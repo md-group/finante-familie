@@ -139,7 +139,7 @@
   <label>Data de început<input id="sv-start" type="date"></label>
   <label>Scadență<input id="sv-mat" type="date"></label>
 </div>
-<div class="row" style="margin-top:10px"><button id="sv-add">Adaugă</button></div>
+<div class="row" style="margin-top:10px"><button id="sv-add">Adaugă</button><span id="sv-msg" class="neg" role="status" aria-live="polite"></span></div>
 <p class="mut" style="margin:8px 0 0">Valorile se actualizează manual. Dobânda și scadența sunt opționale. Dobânda estimată se calculează pentru întreaga durată a depozitului (de la data de început până la scadență, în luni, calculate automat), din valoare și dobânda pe an, și se reduce cu 10% impozit.</p></section>
 
 <section class="card" data-col="Arată lista" id="sec-goals"><h2>Obiective de economisire</h2>
@@ -189,13 +189,13 @@
   <label>Simbol (ex. ETH, BTC)<input id="cr-coin"></label>
   <label>Cost de achiziție (USD)<input id="cr-buy" type="number" step="0.01" min="0" inputmode="decimal"></label>
 </div>
-<div class="row" style="margin-top:10px"><button id="cr-add">Adaugă</button></div>
+<div class="row" style="margin-top:10px"><button id="cr-add">Adaugă</button><span id="cr-msg" class="neg" role="status" aria-live="polite"></span></div>
 <h2 style="margin:20px 0 8px">Lichidități în platformă</h2><div id="cryF" class="scroll"></div>
 <div class="grid" style="margin-top:12px">
   <label>Platformă<input id="cf-plat"></label>
   <label>Sumă (USD)<input id="cf-amt" type="number" step="0.01" min="0" inputmode="decimal"></label>
 </div>
-<div class="row" style="margin-top:10px"><button id="cf-add">Adaugă</button></div>
+<div class="row" style="margin-top:10px"><button id="cf-add">Adaugă</button><span id="cf-msg" class="neg" role="status" aria-live="polite"></span></div>
 <div id="cry-chart" style="margin-top:16px"></div>
 <div class="row" style="margin-top:12px;align-items:flex-end"><label>Impozit pe câștig (%)<input id="cr-tax" type="number" step="0.1" min="0" max="100" inputmode="decimal" style="max-width:150px"></label><span class="mut">doar informativ</span></div>
 <div id="cry-tax" style="margin-top:8px"></div>
@@ -209,14 +209,14 @@
   <label>Valută<select id="st-cur"><option>RON</option><option>EUR</option><option>USD</option></select></label>
   <label>Cost de achiziție<input id="st-buy" type="number" step="0.01" min="0" inputmode="decimal"></label>
 </div>
-<div class="row" style="margin-top:10px"><button id="st-add">Adaugă</button></div>
+<div class="row" style="margin-top:10px"><button id="st-add">Adaugă</button><span id="st-msg" class="neg" role="status" aria-live="polite"></span></div>
 <h2 style="margin:20px 0 8px">Lichidități în platformă</h2><div id="stkF" class="scroll"></div>
 <div class="grid" style="margin-top:12px">
   <label>Platformă<input id="sf-plat"></label>
   <label>Valută<select id="sf-cur"><option>RON</option><option>EUR</option><option>USD</option></select></label>
   <label>Sumă<input id="sf-amt" type="number" step="0.01" min="0" inputmode="decimal"></label>
 </div>
-<div class="row" style="margin-top:10px"><button id="sf-add">Adaugă</button></div>
+<div class="row" style="margin-top:10px"><button id="sf-add">Adaugă</button><span id="sf-msg" class="neg" role="status" aria-live="polite"></span></div>
 <div id="stk-chart" style="margin-top:16px"></div>
 <p class="mut" style="margin:8px 0 0">Simbolul trebuie să fie cel de bursă (ex. AAPL, MSFT). Valoarea la zi = nr. acțiuni × preț, în valuta aleasă pe rând; alege valuta în care e cotată acțiunea. Dacă treci suma încasată la vânzare, poziția nu mai intră în total, iar profitul = încasat − cost de achiziție. Lichiditățile intră în totalul în RON.</p></section>
 

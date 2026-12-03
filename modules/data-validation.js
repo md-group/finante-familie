@@ -77,6 +77,148 @@ export function normalizeTransfers(value, accounts) {
   });
 }
 
+function uniqueRecords(value, label, normalize) {
+  if (!Array.isArray(value)) throw new Error(`Lista ${label} invalidă`);
+  const ids = new Set();
+  return value.map(item => {
+    const normalized = normalize(item);
+    if (ids.has(normalized.id)) throw new Error(`Lista ${label} conține identificatori duplicați`);
+    ids.add(normalized.id);
+    return normalized;
+  });
+}
+
+function nonnegative(value, label, fallback = 0) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const number = finiteNumber(value);
+  if (number === null || number < 0) throw new Error(`${label} trebuie să fie un număr pozitiv sau zero`);
+  return number;
+}
+
+function itemId(item, label) {
+  if (!isRecord(item) || typeof item.id !== "string" || !item.id.trim() || item.id.trim() !== item.id || item.id.length > 200) {
+    throw new Error(`${label}: identificator invalid`);
+  }
+  return item.id;
+}
+
+function optionalDate(value, label) {
+  if (value === undefined || value === null || value === "") return "";
+  if (!validDate(value)) throw new Error(`${label} trebuie să fie o dată validă`);
+  return value;
+}
+
+function symbolValue(value, label) {
+  if (typeof value !== "string") throw new Error(`${label}: simbol invalid`);
+  const symbol = value.trim().toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9._:-]{0,24}$/.test(symbol)) throw new Error(`${label}: simbol invalid`);
+  return symbol;
+}
+
+export function normalizeSavings(value) {
+  return uniqueRecords(value, "economii", item => {
+    const id = itemId(item, "Economie");
+    if (typeof item.name !== "string" || !item.name.trim() || item.name.trim().length > 200) {
+      throw new Error("O economie are numele invalid");
+    }
+    const kind = item.kind;
+    if (kind !== "Depozit" && kind !== "Altele" && !(id === "rx" && kind === "Crypto")) {
+      throw new Error(`Tip invalid pentru economia „${item.name.trim()}”`);
+    }
+    const currency = item.cur ?? "RON";
+    if (typeof currency !== "string" || !CURRENCIES.has(currency)) {
+      throw new Error(`Monedă invalidă pentru economia „${item.name.trim()}”`);
+    }
+    const start = optionalDate(item.start, "Data de început");
+    const maturity = optionalDate(item.mat, "Data scadenței");
+    if (start && maturity && maturity < start) throw new Error("Scadența unei economii nu poate fi înaintea datei de început");
+    const rate = nonnegative(item.rate, "Dobânda");
+    const val = nonnegative(item.val, "Valoarea economiei");
+    if (item.upd !== undefined && item.upd !== null && item.upd !== "" && !validDate(item.upd)) {
+      throw new Error("Data ultimei modificări a economiei este invalidă");
+    }
+    const normalized = { ...item, id, name: item.name.trim(), kind, cur: currency, val, rate, start, mat: maturity };
+    if (id === "rx") normalized.qty = nonnegative(item.qty, "Cantitatea ETH");
+    return normalized;
+  });
+}
+
+export function normalizeCryptoInvestments(value) {
+  return uniqueRecords(value, "investiții crypto", item => {
+    const id = itemId(item, "Investiția crypto");
+    if (typeof item.plat !== "string" || item.plat.length > 200) throw new Error("Platformă crypto invalidă");
+    return {
+      ...item, id, plat: item.plat,
+      coin: symbolValue(item.coin, "Crypto"),
+      qty: nonnegative(item.qty, "Cantitatea crypto"),
+      buy: nonnegative(item.buy, "Costul crypto"),
+      sell: nonnegative(item.sell, "Încasarea crypto"),
+      div: nonnegative(item.div, "Veniturile crypto")
+    };
+  });
+}
+
+export function normalizeCryptoCash(value) {
+  return uniqueRecords(value, "lichidități crypto", item => {
+    const id = itemId(item, "Lichiditatea crypto");
+    if (typeof item.plat !== "string" || item.plat.length > 200) throw new Error("Platformă crypto invalidă");
+    return { ...item, id, plat: item.plat, amt: nonnegative(item.amt, "Lichiditatea crypto") };
+  });
+}
+
+export function normalizeStockInvestments(value) {
+  return uniqueRecords(value, "investiții în acțiuni", item => {
+    const id = itemId(item, "Investiția în acțiuni");
+    if (typeof item.plat !== "string" || item.plat.length > 200) throw new Error("Platformă de investiții invalidă");
+    const currency = item.cur ?? "RON";
+    if (typeof currency !== "string" || !CURRENCIES.has(currency)) throw new Error("Monedă invalidă pentru investiția în acțiuni");
+    return {
+      ...item, id, plat: item.plat, sym: symbolValue(item.sym, "Acțiune"), cur: currency,
+      qty: nonnegative(item.qty, "Numărul de acțiuni"),
+      buy: nonnegative(item.buy, "Costul acțiunilor"),
+      sell: nonnegative(item.sell, "Încasarea din vânzarea acțiunilor"),
+      div: nonnegative(item.div, "Dividendele")
+    };
+  });
+}
+
+export function normalizeStockCash(value) {
+  return uniqueRecords(value, "lichidități în platforme", item => {
+    const id = itemId(item, "Lichiditatea platformei");
+    if (typeof item.plat !== "string" || item.plat.length > 200) throw new Error("Platformă de investiții invalidă");
+    const currency = item.cur ?? "RON";
+    if (typeof currency !== "string" || !CURRENCIES.has(currency)) throw new Error("Monedă invalidă pentru lichiditatea platformei");
+    return { ...item, id, plat: item.plat, cur: currency, amt: nonnegative(item.amt, "Lichiditatea platformei") };
+  });
+}
+
+export function normalizeMarketPrices(value, label) {
+  if (!Array.isArray(value)) throw new Error(`Lista prețurilor ${label} invalidă`);
+  const symbols = new Set();
+  return value.map(item => {
+    if (!isRecord(item)) throw new Error(`Preț ${label} invalid`);
+    const sym = symbolValue(item.sym, label);
+    const price = finiteNumber(item.p);
+    const hasTimestamp = item.ts !== undefined && item.ts !== null && item.ts !== "";
+    const timestamp = hasTimestamp ? finiteNumber(item.ts) : null;
+    if (price === null || price <= 0 || (hasTimestamp && (timestamp === null || timestamp <= 0))) {
+      throw new Error(`Preț sau moment de actualizare ${label} invalid`);
+    }
+    if (symbols.has(sym)) throw new Error(`Lista prețurilor ${label} conține simboluri duplicate`);
+    symbols.add(sym);
+    return { ...item, sym, p: price, ...(timestamp === null ? {} : { ts: timestamp }) };
+  });
+}
+
+export function normalizeEthereumPrice(value) {
+  if (!isRecord(value)) throw new Error("Prețul ETH invalid");
+  if (value.usd === undefined && value.ts === undefined) return { ...value };
+  const usd = nonnegative(value.usd, "Prețul ETH");
+  const timestamp = value.ts === undefined || value.ts === null || value.ts === "" ? undefined : finiteNumber(value.ts);
+  if (timestamp === null || (timestamp !== undefined && timestamp <= 0)) throw new Error("Momentul actualizării ETH este invalid");
+  return { ...value, usd, ...(timestamp === undefined ? {} : { ts: timestamp }) };
+}
+
 export function normalizeTransaction(value) {
   const date = typeof value?.d === "string" ? new Date(value.d + "T00:00:00Z") : null;
   const amount = typeof value?.a === "number" ? value.a : Number(value?.a);

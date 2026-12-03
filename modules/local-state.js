@@ -1,4 +1,8 @@
-import { normalizeAccounts, normalizeTransactions, normalizeTransfers } from "/modules/data-validation.js";
+import {
+  normalizeAccounts, normalizeCryptoCash, normalizeCryptoInvestments, normalizeEthereumPrice,
+  normalizeMarketPrices, normalizeSavings, normalizeStockCash, normalizeStockInvestments,
+  normalizeTransactions, normalizeTransfers
+} from "/modules/data-validation.js";
 
 const ARRAY_FIELDS = [
   "accs", "tr", "cry", "cryF", "stk", "stkF", "px", "cpx", "hist", "goals", "rem", "sav"
@@ -34,8 +38,16 @@ function normalizeState(parsed, defaults) {
   try {
     state.accs = normalizeAccounts(state.accs);
     state.tr = normalizeTransfers(state.tr, state.accs);
+    state.sav = normalizeSavings(state.sav);
+    state.cry = normalizeCryptoInvestments(state.cry);
+    state.cryF = normalizeCryptoCash(state.cryF);
+    state.stk = normalizeStockInvestments(state.stk);
+    state.stkF = normalizeStockCash(state.stkF);
+    state.px = normalizeMarketPrices(state.px, "acțiuni");
+    state.cpx = normalizeMarketPrices(state.cpx, "crypto");
+    state.eth = normalizeEthereumPrice(state.eth);
   } catch (error) {
-    throw new Error("Invalid local account or transfer state", { cause: error });
+    throw new Error("Invalid local financial state", { cause: error });
   }
   if (parsed.fxMeta !== undefined && parsed.fxMeta !== null && !isRecord(parsed.fxMeta)) {
     throw new Error("Invalid local state field: fxMeta");

@@ -1,3 +1,7 @@
+import {
+  normalizeCryptoCash, normalizeCryptoInvestments, normalizeStockCash, normalizeStockInvestments
+} from "/modules/data-validation.js";
+
 export function createInvestments({
   S, $, esc, fmt, num, uid, sold, cpOf, pxOf, save,
   renderCharts, renderTot, renderSav, getSupabase
@@ -182,16 +186,27 @@ export function createInvestments({
     if (needsPrice() && Date.now() - lastRequestAt > 20000) updatePrices(true);
   }
 
-  function bindInvestmentList(element, getItems) {
+  function bindInvestmentList(element, getItems, normalizeList, messageId) {
     element.onchange = event => {
       const input = event.target.closest("[data-f]");
       if (!input) return;
       const item = getItems().find(entry => entry.id === input.dataset.id);
       if (!item) return;
       const field = input.dataset.f;
+      const previous = item[field];
       item[field] = input.type === "number"
         ? (parseFloat(input.value) || 0)
         : ((field === "sym" || field === "coin") ? input.value.trim().toUpperCase() : input.value);
+      try {
+        const normalized = normalizeList(getItems());
+        getItems().splice(0, getItems().length, ...normalized);
+      } catch (error) {
+        item[field] = previous;
+        input.value = previous ?? "";
+        $(messageId).textContent = error.message;
+        return;
+      }
+      $(messageId).textContent = "";
       save();
       afterInvestmentChange();
     };
@@ -219,25 +234,30 @@ export function createInvestments({
     };
   }
 
-  bindInvestmentList($("cry"), () => S.cry);
-  bindInvestmentList($("cryF"), () => S.cryF);
-  bindInvestmentList($("stk"), () => S.stk);
-  bindInvestmentList($("stkF"), () => S.stkF);
+  bindInvestmentList($("cry"), () => S.cry, normalizeCryptoInvestments, "cr-msg");
+  bindInvestmentList($("cryF"), () => S.cryF, normalizeCryptoCash, "cf-msg");
+  bindInvestmentList($("stk"), () => S.stk, normalizeStockInvestments, "st-msg");
+  bindInvestmentList($("stkF"), () => S.stkF, normalizeStockCash, "sf-msg");
 
   const clearFields = ids => ids.forEach(id => { $(id).value = ""; });
   $("fx-now").onclick = () => updatePrices(true);
   $("cr-add").onclick = () => {
     if (!$("cr-coin").value.trim()) return;
-    S.cry.push({
+    let investments;
+    try { investments = normalizeCryptoInvestments([...S.cry, {
       id: uid(), plat: $("cr-plat").value.trim(), qty: num($("cr-qty").value),
       coin: $("cr-coin").value.trim().toUpperCase(), buy: num($("cr-buy").value), sell: 0
-    });
+    }]); } catch (error) { $("cr-msg").textContent = error.message; return; }
+    S.cry = investments;
+    $("cr-msg").textContent = "";
     clearFields(["cr-plat", "cr-qty", "cr-coin", "cr-buy"]);
     save();
     afterInvestmentChange();
   };
   $("cf-add").onclick = () => {
-    S.cryF.push({ id: uid(), plat: $("cf-plat").value.trim(), amt: num($("cf-amt").value) });
+    try { S.cryF = normalizeCryptoCash([...S.cryF, { id: uid(), plat: $("cf-plat").value.trim(), amt: num($("cf-amt").value) }]); }
+    catch (error) { $("cf-msg").textContent = error.message; return; }
+    $("cf-msg").textContent = "";
     clearFields(["cf-plat", "cf-amt"]);
     save();
     renderInvestments();
@@ -245,16 +265,21 @@ export function createInvestments({
   $("st-add").onclick = () => {
     const symbol = $("st-sym").value.trim().toUpperCase();
     if (!symbol) return;
-    S.stk.push({
+    let investments;
+    try { investments = normalizeStockInvestments([...S.stk, {
       id: uid(), plat: $("st-plat").value.trim(), sym: symbol, qty: num($("st-qty").value),
       cur: $("st-cur").value, buy: num($("st-buy").value), sell: 0
-    });
+    }]); } catch (error) { $("st-msg").textContent = error.message; return; }
+    S.stk = investments;
+    $("st-msg").textContent = "";
     clearFields(["st-plat", "st-sym", "st-qty", "st-buy"]);
     save();
     afterInvestmentChange();
   };
   $("sf-add").onclick = () => {
-    S.stkF.push({ id: uid(), plat: $("sf-plat").value.trim(), cur: $("sf-cur").value, amt: num($("sf-amt").value) });
+    try { S.stkF = normalizeStockCash([...S.stkF, { id: uid(), plat: $("sf-plat").value.trim(), cur: $("sf-cur").value, amt: num($("sf-amt").value) }]); }
+    catch (error) { $("sf-msg").textContent = error.message; return; }
+    $("sf-msg").textContent = "";
     clearFields(["sf-plat", "sf-amt"]);
     save();
     renderInvestments();
