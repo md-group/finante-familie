@@ -97,13 +97,10 @@ function render(){
   const cs={};
   const budgetsEditable=currentUserRole==="admin"&&!memberAccess.isMemberMode();
   mt.filter(x=>x.t==="c").forEach(x=>{const o=cs[x.cat]||(cs[x.cat]={});o[x.c]=(o[x.c]||0)+x.a});
-  const missingIncomeCurrencies=new Set();let monthlyIncomeRON=0;
-  mt.filter(x=>x.t==="v"&&!isOpen(x)).forEach(x=>{const rate=fxr(x.c);if(rate>0)monthlyIncomeRON+=x.a*rate;else if(x.a)missingIncomeCurrencies.add(x.c)});
+  const monthlyIncomeRON=mt.filter(x=>x.t==="v"&&x.c==="RON"&&!isOpen(x)).reduce((sum,x)=>sum+x.a,0);
   const monthlyBudgets=CATS.reduce((sum,c)=>sum+Math.max(0,parseFloat(S.bud[c])||0),0);
   const remainingAfterBudgets=Math.round((monthlyIncomeRON-monthlyBudgets)*100)/100;
-  const remainingCell=missingIncomeCurrencies.size
-    ?`<span class="mut">Lipsește cursul pentru ${[...missingIncomeCurrencies].sort().join(" și ")}</span>`
-    :`<b class="${remainingAfterBudgets>=0?"pos":"neg"}">${fmt(remainingAfterBudgets,"RON")}</b><div class="mut" style="font-size:12px">Venituri ${fmt(monthlyIncomeRON,"RON")} − bugete ${fmt(monthlyBudgets,"RON")}</div>`;
+  const remainingCell=`<b class="${remainingAfterBudgets>=0?"pos":"neg"}">${fmt(remainingAfterBudgets,"RON")}</b><div class="mut" style="font-size:12px">Venituri RON ${fmt(monthlyIncomeRON,"RON")} − bugete ${fmt(monthlyBudgets,"RON")}</div>`;
   $("cats").innerHTML=`<table><tr><th>Categorie</th><th>Total</th><th>Buget RON</th><th>Progres</th><th>Față de luna precedentă</th></tr>${CATS.map(c=>{
     const o=cs[c]||{},ron=o.RON||0,b=parseFloat(S.bud[c])||0,p=b>0?ron/b:0;
     const tot=Object.keys(o).sort().map(k=>fmt(o[k],k)).join(" + ")||"–";
