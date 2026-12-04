@@ -103,7 +103,11 @@ function render(){
     const tot=Object.keys(o).sort().map(k=>fmt(o[k],k)).join(" + ")||"–";
     const col=p>1?"var(--er)":p>=.8?"var(--wa)":"var(--ok)";
     return `<tr><td>${esc(c)}</td><td>${tot}</td><td><input class="bud" type="number" min="0" step="0.01" inputmode="decimal" value="${b||""}" data-c="${esc(c)}" placeholder="–"></td><td>${b>0?`<div class="bar" title="${Math.round(p*100)}%"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></div>`:""}</td><td class="n">${cmpCat(c)}</td></tr>`}).join("")}</table>`;
-  document.querySelectorAll(".bud:not(.sv)").forEach(i=>i.onchange=()=>{S.bud[i.dataset.c]=i.value;save();render()});
+  document.querySelectorAll(".bud:not(.sv)").forEach(i=>{
+    const saveBudget=()=>{S.bud[i.dataset.c]=i.value;save()};
+    i.oninput=saveBudget;
+    i.onchange=()=>{saveBudget();render()};
+  });
 
   // listă
   renderFilters();
