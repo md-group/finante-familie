@@ -167,12 +167,13 @@ function persistLocalState(){
   }
   if(lastSyncMessage)setSyncStatus(lastSyncMessage);
 }
+function cloneMeta(value){return JSON.parse(JSON.stringify(value||{}))}
 function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess(),utilities:S.utilities}}
 const metadataSync=createMetadataSync({
   getClient:()=>SB,getRole:()=>currentUserRole,isMemberMode:()=>memberAccess.isMemberMode(),
   getReady:()=>metaReady,getSnapshot:statePayload,persistLocalState,
   getVersion:()=>metaVersion,setVersion:value=>{metaVersion=value},
-  getSynced:()=>lastSyncedMeta,setSynced:value=>{lastSyncedMeta=value},
+  getSynced:()=>lastSyncedMeta,setSynced:value=>{lastSyncedMeta=cloneMeta(value)},
   applyStatePayload,S,safeRender:()=>safeRender(),setSyncStatus,
   getLastSucceeded:()=>lastMetaSyncSucceeded,setLastSucceeded:value=>{lastMetaSyncSucceeded=value}
 });
@@ -335,7 +336,7 @@ if("serviceWorker" in navigator){
       if(stErr)throw stErr;
       if(stateRow&&stateRow.data){
         applyStatePayload(stateRow.data);
-        lastSyncedMeta=stateRow.data||{};
+        lastSyncedMeta=cloneMeta(stateRow.data);
         metaVersion=Number(stateRow.version)||0;
         metaReady=true;
         const preloadChanges=metadataSync.getPreloadChanges();
@@ -377,7 +378,7 @@ if("serviceWorker" in navigator){
           if(metadataSync.isDirty())return;
           if(payload.new&&payload.new.data){
             applyStatePayload(payload.new.data);
-            lastSyncedMeta=payload.new.data||{};
+            lastSyncedMeta=cloneMeta(payload.new.data);
             metaVersion=Number(payload.new.version)||metaVersion;
             applyMemberPermissions();updateMemberAccessUI();
             safeRender();
@@ -442,7 +443,7 @@ $("reset-go").onclick=async()=>{
     S.stkF=resetState.stkF;S.sav=resetState.sav;S.memberAccess=resetState.memberAccess;
     S.utilities=resetState.utilities;
     metaVersion=Number(nextVersion)||metaVersion+1;
-    lastSyncedMeta=resetState;
+    lastSyncedMeta=cloneMeta(resetState);
     persistLocalState();
     $("fx-eur").value="";$("fx-usd").value="";
     resetEdit();
