@@ -20,7 +20,7 @@ export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt,
       return `<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><b>${esc(g.name)}</b><span><button class="ed" data-id="${g.id}" title="Editează">✎</button><button class="xl" data-id="${g.id}" title="Șterge">×</button></span></div><div class="bar" style="margin:6px 0"><i style="width:${Math.max(0, Math.min(100, pc))}%;background:${done ? "var(--ok)" : "var(--ac)"}"></i></div><div>${fmt(p.t, g.cur)} din ${fmt(tg, g.cur)} <b class="${done ? "pos" : ""}">(${Math.round(pc)}%)</b></div>${p.miss ? '<div class="mut">Sursele în altă monedă nu sunt incluse până nu introduci cursul.</div>' : ""}</div>`;
     }).join("") : '<span class="mut">Niciun obiectiv.</span>';
   }
-  function gReset() { goalEdit = null; gSel = new Set(); ["g-name", "g-target"].forEach(i => { $(i).value = "" }); $("g-add").textContent = "Adaugă obiectiv"; $("g-cancel").style.display = "none" }
+  function gReset() { goalEdit = null; gSel = new Set(); $("fd-g").open = false; ["g-name", "g-target"].forEach(i => { $(i).value = "" }); $("g-add").textContent = "Adaugă obiectiv"; $("g-cancel").style.display = "none" }
   $("fb-g").onchange = e => { const i = e.target; if (!i.dataset.gs) return; if (i.checked) gSel.add(i.dataset.gs); else gSel.delete(i.dataset.gs); $("fs-g").textContent = gSel.size ? gSel.size + " alese" : "Alege" };
   $("g-cancel").onclick = () => { gReset(); renderGoals(); $("g-msg").textContent = "" };
   $("g-add").onclick = () => {
