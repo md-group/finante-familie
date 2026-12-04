@@ -101,11 +101,20 @@ function render(){
     const o=cs[c]||{},ron=o.RON||0,b=parseFloat(S.bud[c])||0,p=b>0?ron/b:0;
     const tot=Object.keys(o).sort().map(k=>fmt(o[k],k)).join(" + ")||"–";
     const col=p>1?"var(--er)":p>=.8?"var(--wa)":"var(--ok)";
-    return `<tr><td>${esc(c)}</td><td>${tot}</td><td><input class="bud" type="number" min="0" step="0.01" inputmode="decimal" value="${b||""}" data-c="${esc(c)}" placeholder="–"${budgetsEditable?"":" readonly aria-readonly=\"true\""}></td><td>${b>0?`<div class="bar" title="${Math.round(p*100)}%"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></div>`:""}</td><td class="n">${cmpCat(c)}</td></tr>`}).join("")}</table>${budgetsEditable?"":'<div class="mut" style="margin-top:8px">Bugetele se pot modifica doar din aplicația administratorului.</div>'}`;
+    return `<tr><td>${esc(c)}</td><td>${tot}</td><td><input class="bud" type="number" min="0" step="0.01" inputmode="decimal" value="${b||""}" data-c="${esc(c)}" placeholder="–"${budgetsEditable?"":" readonly aria-readonly=\"true\""}></td><td>${b>0?`<div class="bar" title="${Math.round(p*100)}%"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></div>`:""}</td><td class="n">${cmpCat(c)}</td></tr>`}).join("")}</table>${budgetsEditable?'<div id="budget-save-status" class="mut" style="margin-top:8px" role="status" aria-live="polite"></div>':'<div class="mut" style="margin-top:8px">Bugetele se pot modifica doar din aplicația administratorului.</div>'}`;
   document.querySelectorAll(".bud:not(.sv)").forEach(i=>{
-    const saveBudget=()=>{if(!budgetsEditable)return;S.bud[i.dataset.c]=i.value;save()};
-    i.oninput=saveBudget;
-    i.onchange=()=>{saveBudget();render()};
+    const saveBudget=(immediate=false)=>{if(!budgetsEditable)return Promise.resolve(false);S.bud[i.dataset.c]=i.value;return save(immediate)};
+    i.oninput=()=>saveBudget();
+    i.onchange=async()=>{
+      const saved=saveBudget(true);
+      render();
+      if(!budgetsEditable)return;
+      const status=$("budget-save-status");
+      if(status)status.textContent="Se salvează bugetul…";
+      const synced=await saved;
+      const currentStatus=$("budget-save-status");
+      if(currentStatus)currentStatus.textContent=synced?"Buget sincronizat cu Supabase.":metaReady?"Sincronizarea a eșuat. Verifică mesajul de stare din partea de sus.":"Se așteaptă încărcarea datelor; verifică starea sincronizării.";
+    };
   });
 
   // listă
