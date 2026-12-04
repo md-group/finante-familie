@@ -122,7 +122,7 @@ export function normalizeSavings(value) {
       throw new Error("O economie are numele invalid");
     }
     const kind = item.kind;
-    if (kind !== "Depozit" && kind !== "Altele" && !(id === "rx" && kind === "Crypto")) {
+    if (kind !== "Depozit" && kind !== "Cont de economii" && kind !== "Altele" && !(id === "rx" && kind === "Crypto")) {
       throw new Error(`Tip invalid pentru economia „${item.name.trim()}”`);
     }
     const currency = item.cur ?? "RON";

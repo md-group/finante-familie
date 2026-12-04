@@ -142,15 +142,15 @@
 <section class="card" data-col="Arată lista" id="sec-savings"><h2>Economii</h2><div id="sav" class="scroll"></div>
 <div class="grid" style="margin-top:12px;align-items:end">
   <label>Nume<input id="sv-name" placeholder="ex. Depozit nou"></label>
-  <label>Tip<select id="sv-kind"><option>Depozit</option><option>Altele</option></select></label>
+  <label>Tip<select id="sv-kind"><option>Depozit</option><option>Cont de economii</option><option>Altele</option></select></label>
   <label>Monedă<select id="sv-cur"><option>RON</option><option>EUR</option><option>USD</option></select></label>
-  <label>Valoare<input id="sv-val" type="number" step="0.01" min="0" inputmode="decimal"></label>
-  <label>Dobândă (% pe an)<input id="sv-rate" type="number" step="0.01" min="0" inputmode="decimal"></label>
-  <label>Data de început<input id="sv-start" type="date"></label>
-  <label>Scadență<input id="sv-mat" type="date"></label>
+  <label id="sv-val-wrap">Valoare<input id="sv-val" type="number" step="0.01" min="0" inputmode="decimal"></label>
+  <label id="sv-rate-wrap">Dobândă (% pe an)<input id="sv-rate" type="number" step="0.01" min="0" inputmode="decimal"></label>
+  <label id="sv-start-wrap">Data de început<input id="sv-start" type="date"></label>
+  <label id="sv-mat-wrap">Scadență<input id="sv-mat" type="date"></label>
 </div>
 <div class="row" style="margin-top:10px"><button id="sv-add">Adaugă</button><span id="sv-msg" class="neg" role="status" aria-live="polite"></span></div>
-<p class="mut" style="margin:8px 0 0">Valorile se actualizează manual. Dobânda și scadența sunt opționale. Dobânda estimată se calculează pentru întreaga durată a depozitului (de la data de început până la scadență, în luni, calculate automat), din valoare și dobânda pe an, și se reduce cu 10% impozit.</p></section>
+<p class="mut" style="margin:8px 0 0">Valorile depozitelor și ale celorlalte economii se actualizează manual. Pentru depozite, dobânda estimată se calculează până la scadență și se reduce cu 10% impozit. Pentru conturile de economii fără scadență, dobânda netă se adaugă la sold la fiecare lună completă, cu capitalizare lunară.</p></section>
 
 <section class="card" data-col="Arată lista" id="sec-goals"><h2>Obiective de economisire</h2>
 <div id="goals"></div>

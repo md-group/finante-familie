@@ -400,7 +400,7 @@ $("fx-eur").value=S.fx.EUR||"";$("fx-usd").value=S.fx.USD||"";
 function renderTot(){
   const bal={},sv={};
   S.tx.forEach(x=>{bal[x.c]=(bal[x.c]||0)+(x.t==="v"?x.a:-x.a)});S.accs.forEach(r=>{bal[r.cur]=(bal[r.cur]||0)+num(r.open)});S.tr.forEach(t=>{const f=accOf(t.from),to=accOf(t.to);if(f)bal[f.cur]=(bal[f.cur]||0)-num(t.a);if(to)bal[to.cur]=(bal[to.cur]||0)+num(t.b)});
-  S.sav.forEach(s=>{sv[s.cur]=(sv[s.cur]||0)+(parseFloat(s.val)||0)});
+  S.sav.forEach(s=>{sv[s.cur]=(sv[s.cur]||0)+savingsUi.balanceAt(s)});
   const cr={USD:0},sk={},fl={};
   S.cry.forEach(c=>{if(!sold(c))cr.USD+=num(c.qty)*cpOf(c.coin)});S.cryF.forEach(f=>{fl.USD=(fl.USD||0)+num(f.amt)});
   S.stk.forEach(s=>{if(!sold(s))sk[s.cur]=(sk[s.cur]||0)+num(s.qty)*pxOf(s.sym)});S.stkF.forEach(f=>{fl[f.cur]=(fl[f.cur]||0)+num(f.amt)});
@@ -676,7 +676,7 @@ function renderCatsEst(){
   const bt=CATS.reduce((a,c)=>a+(parseFloat(S.bud[c])||0),0);
   el.innerHTML=`<div class="mut" style="margin-top:8px">Luna curentă (doar cheltuieli în RON): ${fmt(sp,"RON")} până azi (ziua ${day} din ${dim}). La ritmul actual: ~${fmt(sp/day*dim,"RON")} la final de lună${bt>0?", față de bugetul total de "+fmt(bt,"RON"):""}.${day<5?" Estimarea e nesigură la început de lună.":""}</div>`;
 }
-const planning=createPlanning({S,$,accOf,accBal,srcList,fxr,isOpen,fmt,esc,num,uid,today,save,render,armed,intGross,TAX});
+const planning=createPlanning({S,$,accOf,accBal,srcList,fxr,isOpen,fmt,esc,num,uid,today,save,render,armed,intGross,balanceAt:savingsUi.balanceAt,TAX});
 const {renderGoals,renderEF,renderProj,pastWindow}=planning;
 
 function startRemPay(id,due){

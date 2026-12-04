@@ -1,9 +1,9 @@
-export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt, esc, num, uid, today, save, render, armed, intGross, TAX }) {
+export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt, esc, num, uid, today, save, render, armed, intGross, balanceAt, TAX }) {
   let goalEdit = null, gSel = new Set();
 
   function srcAmt(id) {
     if (id.slice(0, 2) === "a:") { const r = accOf(id.slice(2)); return r ? { a: accBal(r), c: r.cur } : null }
-    const x = S.sav.find(z => z.id === id.slice(2)); return x ? { a: num(x.val), c: x.cur } : null;
+    const x = S.sav.find(z => z.id === id.slice(2)); return x ? { a: balanceAt(x), c: x.cur } : null;
   }
   function goalProg(g) {
     let t = 0, miss = false; const gr = fxr(g.cur);
@@ -76,11 +76,14 @@ export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt,
     const a = avgNetRON(); if (!a) { el.innerHTML = '<div class="mut">Proiecția patrimoniului apare după cel puțin o lună încheiată cu tranzacții.</div>'; return }
     const rows = [3, 6, 12].map(k => {
       const lim = new Date(); lim.setMonth(lim.getMonth() + k); const limS = lim.getFullYear() + "-" + String(lim.getMonth() + 1).padStart(2, "0") + "-" + String(lim.getDate()).padStart(2, "0");
-      let it = 0; S.sav.forEach(s => { const g = intGross(s); if (g > 0 && s.mat > today() && s.mat <= limS) it += g * (1 - TAX) * fxr(s.cur) });
+      let it = 0; S.sav.forEach(s => {
+        if (s.kind === "Cont de economii") it += (balanceAt(s, limS) - balanceAt(s, today())) * fxr(s.cur);
+        else { const g = intGross(s); if (g > 0 && s.mat > today() && s.mat <= limS) it += g * (1 - TAX) * fxr(s.cur) }
+      });
       const v = T + k * a.avg + it, d = v - T;
       return `<tr><td>Peste ${k} luni</td><td class="n">${fmt(v, "RON")}</td><td class="n"><span class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${fmt(Math.abs(d), "RON")}</span></td></tr>`;
     }).join("");
-    el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Proiecția patrimoniului (estimare)</div><div class="scroll"><table><tr><th>Orizont</th><th class="n">Patrimoniu estimat</th><th class="n">Față de azi</th></tr>${rows}</table></div><div class="mut" style="margin-top:4px">Se bazează pe economia medie lunară de ${fmt(a.avg, "RON")} (ultimele ${a.n} ${a.n === 1 ? "lună întreagă" : "luni întregi"}) și pe dobânzile nete estimate ale depozitelor, la scadență. Nu ține cont de variațiile de curs sau de prețurile investițiilor.</div>`;
+    el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Proiecția patrimoniului (estimare)</div><div class="scroll"><table><tr><th>Orizont</th><th class="n">Patrimoniu estimat</th><th class="n">Față de azi</th></tr>${rows}</table></div><div class="mut" style="margin-top:4px">Se bazează pe economia medie lunară de ${fmt(a.avg, "RON")} (ultimele ${a.n} ${a.n === 1 ? "lună întreagă" : "luni întregi"}), dobânda netă estimată a depozitelor la scadență și capitalizarea lunară a conturilor de economii. Nu ține cont de variațiile de curs sau de prețurile investițiilor.</div>`;
   }
   return { renderGoals, renderEF, renderProj, pastWindow };
 }
