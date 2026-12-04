@@ -117,7 +117,10 @@ function render(){
     i.oninput=()=>reportSave(saveBudget());
     i.onchange=()=>{
       const saved=saveBudget(true);
-      render();
+      // Keep the edited input mounted until it loses focus. Replacing the
+      // table during Safari's number-input change event can discard the value
+      // before the debounced Supabase write has finished.
+      safeRender();
       if(!budgetsEditable)return;
       reportSave(saved);
     };
