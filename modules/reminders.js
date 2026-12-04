@@ -45,7 +45,7 @@ export function createReminders({ S, $, CATS, accNames, esc, fmt, num, uid, toda
     const dl = e.target.closest("button.xl");
     if (dl && armed(dl)) { S.rem = S.rem.filter(z => z.id !== dl.dataset.id); if (remEdit === dl.dataset.id) reset(); save(); render() }
   };
-  $("alerts").onclick = e => { const b = e.target.closest("button.rpay"); if (b) onPay(b.dataset.id, b.dataset.due) };
+  $("alerts").addEventListener("click", e => { const b = e.target.closest("button.rpay"); if (b) onPay(b.dataset.id, b.dataset.due) });
 
   function dueAlerts() {
     const out = [];

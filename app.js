@@ -607,6 +607,18 @@ function matInfo(ds){
 }
 function matTxt(ds){const m=matInfo(ds);return m?`<div style="font-size:12px;color:${m.col}">${m.t}</div>`:""}
 function ro(ds){return ds.slice(8,10)+"."+ds.slice(5,7)+"."+ds.slice(0,4)}
+const dismissedAlertKeys=new Set((()=>{try{return JSON.parse(sessionStorage.getItem("finante-dismissed-alerts")||"[]")}catch{return []}})());
+function dismissibleAlert(markup){
+  let hash=2166136261;for(let i=0;i<markup.length;i++){hash^=markup.charCodeAt(i);hash=Math.imul(hash,16777619)}
+  const key=(hash>>>0).toString(36);if(dismissedAlertKeys.has(key))return "";
+  return markup.replace('<div class="alert','<div data-dismiss-key="'+key+'" class="alert').replace(/<\/div>$/,'<button class="alert-close" type="button" aria-label="Închide mesajul">×</button></div>');
+}
+$("alerts").addEventListener("click",e=>{
+  const close=e.target.closest("button.alert-close");if(!close)return;
+  const alert=close.closest(".alert"),key=alert?.dataset.dismissKey;if(!alert||!key)return;
+  dismissedAlertKeys.add(key);try{sessionStorage.setItem("finante-dismissed-alerts",JSON.stringify([...dismissedAlertKeys]))}catch{}
+  alert.remove();
+});
 function renderAlerts(){
   const out=[];
   S.sav.forEach(s=>{const m=matInfo(s.mat);if(m&&m.d<=30&&num(s.val)>0)out.push(`<div class="alert${m.d<=7?" red":""}"><b>${esc(s.name)}</b>: ${m.t} (${ro(s.mat)}).</div>`)});
@@ -621,7 +633,7 @@ function renderAlerts(){
   const ago=S.bkAt?Math.floor((Date.now()-S.bkAt)/DAY):null;
   $("bk-last").textContent=S.bkAt?"Ultima copie de rezervă completă: "+ro(new Date(S.bkAt).toISOString().slice(0,10))+" (acum "+ago+(ago===1?" zi":" zile")+").":"Nu ai făcut încă nicio copie de rezervă completă.";
   if(has&&(ago===null||ago>=30))out.push(`<div class="alert${ago===null?" red":""}">${ago===null?"Nu ai făcut încă nicio copie de rezervă completă.":"Ultima copie de rezervă a fost acum "+ago+" zile."} Fă una din secțiunea „Date”.</div>`);
-  $("alerts").innerHTML=out.join("");
+  $("alerts").innerHTML=out.map(dismissibleAlert).filter(Boolean).join("");
 }
 function recordHist(T,miss){
   renderProj(T,miss);

@@ -56,6 +56,8 @@ body.priv .amt,body.priv input[type=number],body.priv .hist svg{filter:blur(7px)
 .alert{border:1px solid var(--bd);border-left:4px solid var(--wa);background:var(--card);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px}
 .alert.red{border-left-color:var(--er)}
 .alert button{padding:3px 10px;margin-left:8px;font-size:13px}
+.alert[data-dismiss-key]{position:relative;padding-right:42px}
+.alert .alert-close{position:absolute;top:3px;right:4px;margin:0;padding:2px 6px;border:0;background:transparent;color:var(--mut);font-size:20px;line-height:1.2}
 .bar-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:8px 0;margin:0 0 12px;border-bottom:1px solid var(--bd)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
 tr.dayrow td{background:var(--bg);border-bottom:1px solid var(--bd)}
