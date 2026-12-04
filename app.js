@@ -79,8 +79,6 @@ function bindMonthPicker(inputId,prefix,onChange){
 bindMonthPicker("month","month",render);
 
 function monthTx(){const m=$("month").value;return S.tx.filter(x=>x.d.slice(0,7)===m)}
-const { showMessage: bkMsg, saveFile } = createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate });
-const { renderReports } = createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile });
 const TRANSACTION_PAGE_SIZE = 1000;
 
 function render(){
@@ -173,6 +171,8 @@ const transactionSync=createTransactionSync({
   setLoadIssue:value=>{transactionLoadIssue=value}
 });
 const {addTx,pushTx,delTx,loadOutbox,loadTransactions,subscribeRealtime}=transactionSync;
+const { showMessage: bkMsg, saveFile } = createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate });
+const { renderReports } = createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile });
 const transactions=createTransactions({S,$,CATS,INCCATS,accountNames:()=>accNames(),esc,fmt,num,uid,today,save,render,armed,setCats,addTx,pushTx,delTx});
 const {resetEdit,startEdit,startDup,renderFilters,listTx}=transactions;
 function applyStatePayload(m){
