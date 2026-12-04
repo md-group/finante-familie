@@ -7,7 +7,7 @@ export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt,
   }
   function goalProg(g) {
     let t = 0, miss = false; const gr = fxr(g.cur);
-    (g.src || []).forEach(id => { const o = srcAmt(id); if (!o) return; if (o.c === g.cur) t += o.a; else { const r = fxr(o.c); if (r && gr) t += o.a * r / gr; else miss = true } });
+    (g.src || []).forEach(id => { const o = srcAmt(id); if (!o) { miss = true; return } if (o.c === g.cur) t += o.a; else { const r = fxr(o.c); if (r && gr) t += o.a * r / gr; else miss = true } });
     return { t, miss };
   }
   function renderGoals() {
@@ -17,7 +17,7 @@ export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt,
     $("fs-g").textContent = gSel.size ? gSel.size + " alese" : "Alege";
     $("goals").innerHTML = S.goals.length ? S.goals.map(g => {
       const p = goalProg(g), tg = num(g.target), pc = tg > 0 ? p.t / tg * 100 : 0, done = p.t >= tg && tg > 0;
-      return `<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><b>${esc(g.name)}</b><span><button class="ed" data-id="${g.id}" title="Editează">✎</button><button class="xl" data-id="${g.id}" title="Șterge">×</button></span></div><div class="bar" style="margin:6px 0"><i style="width:${Math.max(0, Math.min(100, pc))}%;background:${done ? "var(--ok)" : "var(--ac)"}"></i></div><div>${fmt(p.t, g.cur)} din ${fmt(tg, g.cur)} <b class="${done ? "pos" : ""}">(${Math.round(pc)}%)</b></div>${p.miss ? '<div class="mut">Sursele în altă monedă nu sunt incluse până nu introduci cursul.</div>' : ""}</div>`;
+      return `<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><div class="row" style="justify-content:space-between"><b>${esc(g.name)}</b><span><button class="ed" data-id="${g.id}" title="Editează">✎</button><button class="xl" data-id="${g.id}" title="Șterge">×</button></span></div><div class="bar" style="margin:6px 0"><i style="width:${Math.max(0, Math.min(100, pc))}%;background:${done ? "var(--ok)" : "var(--ac)"}"></i></div><div>${fmt(p.t, g.cur)} din ${fmt(tg, g.cur)} <b class="${done ? "pos" : ""}">(${Math.round(pc)}%)</b></div>${p.miss ? '<div class="mut">Progres incomplet: o sursă nu este disponibilă sau lipsește cursul valutar.</div>' : ""}</div>`;
     }).join("") : '<span class="mut">Niciun obiectiv.</span>';
   }
   function gReset() { goalEdit = null; gSel = new Set(); $("fd-g").open = false; ["g-name", "g-target"].forEach(i => { $(i).value = "" }); $("g-add").textContent = "Adaugă obiectiv"; $("g-cancel").style.display = "none" }

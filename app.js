@@ -329,6 +329,11 @@ if("serviceWorker" in navigator){
       if(currentUserRole==="member"){
         const {data:rpcState,error:rpcErr}=await SB.rpc("get_member_state");
         if(rpcErr)throw rpcErr;
+        if(Array.isArray(rpcState?.goals)&&rpcState.goals.some(goal=>(goal.src||[]).some(source=>typeof source==="string"&&source.startsWith("s:")))){
+          const {data:goalSavings,error:goalSavingsErr}=await SB.rpc("get_member_goal_savings");
+          if(goalSavingsErr)console.error("Member goal savings load error:",goalSavingsErr);
+          else rpcState.sav=goalSavings||[];
+        }
         applyStatePayload(rpcState||{});
         metaReady=true;
         applyMemberPermissions();updateMemberAccessUI();
