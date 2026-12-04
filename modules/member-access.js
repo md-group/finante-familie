@@ -28,7 +28,7 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
       txAdd: s.txAdd !== undefined ? !!s.txAdd : true,
       accountsRo: s.accountsRo !== undefined ? !!s.accountsRo : s.accounts === true,
       budgetsRo: s.budgetsRo !== undefined ? !!s.budgetsRo : s.budgets !== false,
-      goalsRo: s.goalsRo !== undefined ? !!s.goalsRo : s.savings === true,
+      goalsRo: s.goalsRo !== undefined ? !!s.goalsRo : s.savings !== undefined ? !!s.savings : true,
       rem: s.rem !== undefined ? !!s.rem : false,
       cat: s.cat !== undefined ? !!s.cat : false,
       txList: s.txList !== undefined ? !!s.txList : true,
