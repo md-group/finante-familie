@@ -304,7 +304,22 @@
       <input type="checkbox" id="ma-sec-reports"> Rapoarte anuale & Economie netă
     </label>
   </div>
-  <p class="mut" style="margin:12px 0 0;font-size:12px">Orice modificare bifată mai sus se salvează automat în Supabase și se actualizează pe telefonul celuilalt membru în timp real, fără a schimba link-ul.</p>
+  <h3 style="font-size:14px;margin:14px 0 8px">Mesaje afișate sus membrului:</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-alert-budgets" checked> Alerte despre bugete
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-alert-maturities"> Alerte despre scadențe
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-alert-reminders" checked> Plăți de reținut
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+      <input type="checkbox" id="ma-alert-backup"> Avertizare copie de rezervă
+    </label>
+  </div>
+  <p class="mut" style="margin:12px 0 0;font-size:12px">Preferințele se aplică doar membrului și se salvează automat în Supabase. Alertele apar doar dacă membrul primește și datele secțiunii aferente. Mesajele tehnice de sincronizare și actualizare rămân neschimbate.</p>
 </section>
 
 <section class="card" data-col="Arată" id="sec-utilities" hidden>

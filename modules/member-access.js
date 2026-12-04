@@ -33,7 +33,11 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
       cat: s.cat !== undefined ? !!s.cat : false,
       txList: s.txList !== undefined ? !!s.txList : true,
       investments: s.investments !== undefined ? !!s.investments : false,
-      reports: s.reports !== undefined ? !!s.reports : false
+      reports: s.reports !== undefined ? !!s.reports : false,
+      alertBudgets: s.alertBudgets !== undefined ? !!s.alertBudgets : true,
+      alertMaturities: s.alertMaturities !== undefined ? !!s.alertMaturities : false,
+      alertReminders: s.alertReminders !== undefined ? !!s.alertReminders : true,
+      alertBackup: s.alertBackup !== undefined ? !!s.alertBackup : false
     };
   }
 
@@ -100,7 +104,11 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
       "ma-sec-cat": "cat",
       "ma-sec-txList": "txList",
       "ma-sec-investments": "investments",
-      "ma-sec-reports": "reports"
+      "ma-sec-reports": "reports",
+      "ma-alert-budgets": "alertBudgets",
+      "ma-alert-maturities": "alertMaturities",
+      "ma-alert-reminders": "alertReminders",
+      "ma-alert-backup": "alertBackup"
     };
     Object.keys(map).forEach(id => {
       const el = $(id);
@@ -136,13 +144,17 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
           cat: $("ma-sec-cat") ? $("ma-sec-cat").checked : true,
           txList: $("ma-sec-txList") ? $("ma-sec-txList").checked : true,
           investments: $("ma-sec-investments") ? $("ma-sec-investments").checked : false,
-          reports: $("ma-sec-reports") ? $("ma-sec-reports").checked : false
+          reports: $("ma-sec-reports") ? $("ma-sec-reports").checked : false,
+          alertBudgets: $("ma-alert-budgets") ? $("ma-alert-budgets").checked : true,
+          alertMaturities: $("ma-alert-maturities") ? $("ma-alert-maturities").checked : false,
+          alertReminders: $("ma-alert-reminders") ? $("ma-alert-reminders").checked : true,
+          alertBackup: $("ma-alert-backup") ? $("ma-alert-backup").checked : false
         }
       };
       save();
       updateMemberAccessUI();
     };
-    ["ma-enabled", "ma-sec-sum", "ma-sec-txAdd", "ma-sec-accountsRo", "ma-sec-budgetsRo", "ma-sec-goalsRo", "ma-sec-rem", "ma-sec-cat", "ma-sec-txList", "ma-sec-investments", "ma-sec-reports"].forEach(id => {
+    ["ma-enabled", "ma-sec-sum", "ma-sec-txAdd", "ma-sec-accountsRo", "ma-sec-budgetsRo", "ma-sec-goalsRo", "ma-sec-rem", "ma-sec-cat", "ma-sec-txList", "ma-sec-investments", "ma-sec-reports", "ma-alert-budgets", "ma-alert-maturities", "ma-alert-reminders", "ma-alert-backup"].forEach(id => {
       const el = $(id);
       if (el) el.onchange = saveMA;
     });

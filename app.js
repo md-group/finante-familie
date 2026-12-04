@@ -625,19 +625,19 @@ $("alerts").addEventListener("click",e=>{
   alert.remove();
 });
 function renderAlerts(){
-  const out=[];
-  S.sav.forEach(s=>{const m=matInfo(s.mat);if(m&&m.d<=30&&num(s.val)>0)out.push(`<div class="alert${m.d<=7?" red":""}"><b>${esc(s.name)}</b>: ${m.t} (${ro(s.mat)}).</div>`)});
-  {const cm=today().slice(0,7),now=new Date(),day=now.getDate(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),rd=[],am=[];
+  const out=[],memberPrefs=memberAccess.isMemberMode()?memberAccess.getSecPerms():null;
+  if(!memberPrefs||memberPrefs.alertMaturities)S.sav.forEach(s=>{const m=matInfo(s.mat);if(m&&m.d<=30&&num(s.val)>0)out.push(`<div class="alert${m.d<=7?" red":""}"><b>${esc(s.name)}</b>: ${m.t} (${ro(s.mat)}).</div>`)});
+  if(!memberPrefs||memberPrefs.alertBudgets){const cm=today().slice(0,7),now=new Date(),day=now.getDate(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),rd=[],am=[];
    CATS.forEach(c=>{const b=parseFloat(S.bud[c])||0;if(!(b>0))return;const sp=ronSpent(c,cm);
      if(sp>b)rd.push(`<div class="alert red"><b>${esc(c)}</b>: ai depășit bugetul cu ${fmt(sp-b,"RON")} (cheltuit ${fmt(sp,"RON")} din ${fmt(b,"RON")}).</div>`);
      else if(sp>=0.8*b)am.push(`<div class="alert"><b>${esc(c)}</b>: ai folosit ${Math.round(sp/b*100)}% din buget (${fmt(sp,"RON")} din ${fmt(b,"RON")}).</div>`);
      else if(day>=5&&sp/day*dim>b)am.push(`<div class="alert"><b>${esc(c)}</b>: la ritmul actual ajungi la ~${fmt(sp/day*dim,"RON")} la final de lună, peste bugetul de ${fmt(b,"RON")}.</div>`)});
    rd.concat(am).forEach(x=>out.push(x))}
-  out.push(...reminders.dueAlerts());
+  if(!memberPrefs||memberPrefs.alertReminders)out.push(...reminders.dueAlerts());
   const has=S.tx.length||S.accs.length||S.sav.some(s=>num(s.val)>0);
   const ago=S.bkAt?Math.floor((Date.now()-S.bkAt)/DAY):null;
   $("bk-last").textContent=S.bkAt?"Ultima copie de rezervă completă: "+ro(new Date(S.bkAt).toISOString().slice(0,10))+" (acum "+ago+(ago===1?" zi":" zile")+").":"Nu ai făcut încă nicio copie de rezervă completă.";
-  if(has&&(ago===null||ago>=30))out.push(`<div class="alert${ago===null?" red":""}">${ago===null?"Nu ai făcut încă nicio copie de rezervă completă.":"Ultima copie de rezervă a fost acum "+ago+" zile."} Fă una din secțiunea „Date”.</div>`);
+  if((!memberPrefs||memberPrefs.alertBackup)&&has&&(ago===null||ago>=30))out.push(`<div class="alert${ago===null?" red":""}">${ago===null?"Nu ai făcut încă nicio copie de rezervă completă.":"Ultima copie de rezervă a fost acum "+ago+" zile."} Fă una din secțiunea „Date”.</div>`);
   $("alerts").innerHTML=out.map(dismissibleAlert).filter(Boolean).join("");
 }
 function recordHist(T,miss){
