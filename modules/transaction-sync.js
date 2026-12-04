@@ -1,5 +1,5 @@
 export function createTransactionSync({
-  S, txOutbox, getClient, getRole, getUserId, localTransactions, reconciliationFlag,
+  S, $, txOutbox, getClient, getRole, getUserId, localTransactions, reconciliationFlag,
   normalizeTransaction, normalizeTransactions, pageSize, persistLocalState, safeRender,
   setSyncStatus, getSyncIssue, setSyncIssue, setLoadIssue, getLoadIssue
 }) {

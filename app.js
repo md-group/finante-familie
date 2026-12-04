@@ -164,7 +164,7 @@ const {pushMeta}=metadataSync;
 function safeRender(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){rPend=true;return}render()}
 document.addEventListener("focusout",()=>{if(rPend)setTimeout(()=>{const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){rPend=false;render()}},60)});
 const transactionSync=createTransactionSync({
-  S,txOutbox,getClient:()=>SB,getRole:()=>currentUserRole,getUserId:()=>currentUserId,
+  S,$,txOutbox,getClient:()=>SB,getRole:()=>currentUserRole,getUserId:()=>currentUserId,
   localTransactions:()=>LOCAL,reconciliationFlag:FLAG,normalizeTransaction,normalizeTransactions,
   pageSize:TRANSACTION_PAGE_SIZE,persistLocalState,safeRender,setSyncStatus,
   getSyncIssue:()=>transactionSyncIssue,setSyncIssue:value=>{transactionSyncIssue=value},
