@@ -1,4 +1,4 @@
-const CACHE_NAME = "finante-familie-shell-v4";
+const CACHE_NAME = "finante-familie-shell-v13";
 
 const SHELL_ASSETS = [
   "/",
@@ -12,16 +12,25 @@ const SHELL_ASSETS = [
   "/apple-touch-icon.png",
   "/favicon-32.png",
   "/modules/backup.js",
+  "/modules/accounts.js",
+  "/modules/auth.js",
   "/modules/config.js",
+  "/modules/csv-transfer.js",
   "/modules/csv.js",
   "/modules/data-validation.js",
   "/modules/investments.js",
   "/modules/local-state.js",
   "/modules/member-access.js",
+  "/modules/metadata-sync.js",
+  "/modules/planning.js",
   "/modules/reports.js",
+  "/modules/savings.js",
+  "/modules/reminders.js",
   "/modules/supabase-public-config.js",
   "/modules/supabase.js",
   "/modules/transaction-outbox.js",
+  "/modules/transactions.js",
+  "/modules/transaction-sync.js",
   "/modules/utilities.js"
 ];
 
