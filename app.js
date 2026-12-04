@@ -97,11 +97,18 @@ function render(){
   const cs={};
   const budgetsEditable=currentUserRole==="admin"&&!memberAccess.isMemberMode();
   mt.filter(x=>x.t==="c").forEach(x=>{const o=cs[x.cat]||(cs[x.cat]={});o[x.c]=(o[x.c]||0)+x.a});
+  const missingIncomeCurrencies=new Set();let monthlyIncomeRON=0;
+  mt.filter(x=>x.t==="v"&&!isOpen(x)).forEach(x=>{const rate=fxr(x.c);if(rate>0)monthlyIncomeRON+=x.a*rate;else if(x.a)missingIncomeCurrencies.add(x.c)});
+  const monthlyBudgets=CATS.reduce((sum,c)=>sum+Math.max(0,parseFloat(S.bud[c])||0),0);
+  const remainingAfterBudgets=Math.round((monthlyIncomeRON-monthlyBudgets)*100)/100;
+  const remainingCell=missingIncomeCurrencies.size
+    ?`<span class="mut">Lipsește cursul pentru ${[...missingIncomeCurrencies].sort().join(" și ")}</span>`
+    :`<b class="${remainingAfterBudgets>=0?"pos":"neg"}">${fmt(remainingAfterBudgets,"RON")}</b><div class="mut" style="font-size:12px">Venituri ${fmt(monthlyIncomeRON,"RON")} − bugete ${fmt(monthlyBudgets,"RON")}</div>`;
   $("cats").innerHTML=`<table><tr><th>Categorie</th><th>Total</th><th>Buget RON</th><th>Progres</th><th>Față de luna precedentă</th></tr>${CATS.map(c=>{
     const o=cs[c]||{},ron=o.RON||0,b=parseFloat(S.bud[c])||0,p=b>0?ron/b:0;
     const tot=Object.keys(o).sort().map(k=>fmt(o[k],k)).join(" + ")||"–";
     const col=p>1?"var(--er)":p>=.8?"var(--wa)":"var(--ok)";
-    return `<tr><td>${esc(c)}</td><td>${tot}</td><td><input class="bud" type="number" min="0" step="0.01" inputmode="decimal" value="${b||""}" data-c="${esc(c)}" placeholder="–"${budgetsEditable?"":" readonly aria-readonly=\"true\""}></td><td>${b>0?`<div class="bar" title="${Math.round(p*100)}%"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></div>`:""}</td><td class="n">${cmpCat(c)}</td></tr>`}).join("")}</table>${budgetsEditable?'<div id="budget-save-status" class="mut" style="margin-top:8px" role="status" aria-live="polite"></div>':'<div class="mut" style="margin-top:8px">Bugetele se pot modifica doar din aplicația administratorului.</div>'}`;
+    return `<tr><td>${esc(c)}</td><td>${tot}</td><td><input class="bud" type="number" min="0" step="0.01" inputmode="decimal" value="${b||""}" data-c="${esc(c)}" placeholder="–"${budgetsEditable?"":" readonly aria-readonly=\"true\""}></td><td>${b>0?`<div class="bar" title="${Math.round(p*100)}%"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></div>`:""}</td><td class="n">${cmpCat(c)}</td></tr>`}).join("")}<tfoot><tr class="budget-remaining"><th scope="row" colspan="2">Rămas după bugetele completate</th><td class="n">${remainingCell}</td><td colspan="2"></td></tr></tfoot></table>${budgetsEditable?'<div id="budget-save-status" class="mut" style="margin-top:8px" role="status" aria-live="polite"></div>':'<div class="mut" style="margin-top:8px">Bugetele se pot modifica doar din aplicația administratorului.</div>'}`;
   document.querySelectorAll(".bud:not(.sv)").forEach(i=>{
     const saveBudget=(immediate=false)=>{if(!budgetsEditable)return Promise.resolve(false);S.bud[i.dataset.c]=i.value;return save(immediate)};
     let saveAttempt=0;
