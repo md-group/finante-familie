@@ -292,6 +292,8 @@ if("serviceWorker" in navigator){
     }
     currentUserRole=resolvedRole;
     currentUserId=sessionData.session.user.id;
+    const explicitMemberLink=location.pathname.replace(/\/$/,"")==="/membru"||new URLSearchParams(location.search).has("acces")||new URLSearchParams(location.search).has("membru");
+    if(currentUserRole==="admin"&&!explicitMemberLink&&memberAccess.isMemberMode())setMemberMode(false);
     if(currentUserRole==="member"){
       setMemberMode(true);
       try{
