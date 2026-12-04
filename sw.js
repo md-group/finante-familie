@@ -1,8 +1,8 @@
-const CACHE_NAME = "finante-familie-shell-v27";
+const CACHE_NAME = "finante-familie-shell-v28";
 
 const SHELL_ASSETS = [
   "/",
-  "/app.css?v=mobile-summary-7",
+  "/app.css?v=mobile-summary-8",
   "/app.js",
   "/boot-guard.js",
   "/manifest.js",

@@ -25,6 +25,8 @@ header #sync{color:var(--tx);font-size:13px;font-weight:600}
 #sec-add .grid input[type=date]::-webkit-date-and-time-value{height:22px;line-height:22px}
 @supports (-webkit-touch-callout:none){#sec-add .grid input[type=date]{-webkit-appearance:none;appearance:none;min-height:40px;max-height:40px}}
 #sec-accounts .grid input,#sec-accounts .grid select,#sec-savings .grid input,#sec-savings .grid select,#sec-goals .grid input,#sec-goals .grid select,#sec-rem .grid input,#sec-rem .grid select,#sec-stocks .grid input,#sec-stocks .grid select{width:100%;height:40px;min-height:40px;max-height:40px}
+#sec-goals .fdw{grid-column:span 2}
+#sec-goals .fb input[type=checkbox]{width:18px;height:18px;min-height:18px;max-height:18px;flex:0 0 18px}
 #sec-accounts .grid input[type=date]::-webkit-date-and-time-value,#sec-savings .grid input[type=date]::-webkit-date-and-time-value{height:22px;line-height:22px}
 @supports (-webkit-touch-callout:none){#sec-accounts .grid input[type=date],#sec-savings .grid input[type=date],#sec-cat .row input[type=month]{-webkit-appearance:none;appearance:none;min-height:0;max-height:40px}}
 #sec-cat .row>label,#sec-rep-inc .row>label,#sec-rep-exp .row>label,#sec-rep-net .row>label{flex:1 1 150px;min-width:0}
