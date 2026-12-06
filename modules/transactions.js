@@ -1,6 +1,15 @@
 export function createTransactions({ S, $, CATS, INCCATS, accountNames, esc, fmt, num, uid, today, save, render, armed, setCats, addTx, pushTx, delTx }) {
   let editId = null, dupOk = false;
+  let addSuccessTimer = null;
   const off = { cat: new Set(), acc: new Set() };
+
+  function showAddedMessage() {
+    const status = $("tx-success");
+    if (!status) return;
+    clearTimeout(addSuccessTimer);
+    status.textContent = "Tranzacția a fost adăugată.";
+    addSuccessTimer = setTimeout(() => { if (status.isConnected) status.textContent = "" }, 4000);
+  }
 
   function resetEdit() {
     editId = null; $("add").textContent = "Adaugă"; $("cancel-edit").style.display = "none";
@@ -61,7 +70,7 @@ export function createTransactions({ S, $, CATS, INCCATS, accountNames, esc, fmt
     }
     dupOk = false; $("dup-warn").style.display = "none";
     addTx({ id: uid(), d: $("f-date").value || today(), t: $("f-type").value, a: Math.round(amt * 100) / 100, c: $("f-cur").value, acc: $("f-acc").value, cat: $("f-cat").value, n: $("f-note").value.trim() });
-    $("f-amt").value = ""; $("f-note").value = ""; save(); render();
+    $("f-amt").value = ""; $("f-note").value = ""; save(); render(); showAddedMessage();
   };
   $("cancel-edit").onclick = resetEdit;
   $("dup-warn").onclick = e => {
