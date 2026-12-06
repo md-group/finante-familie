@@ -616,16 +616,23 @@ function matInfo(ds){
 }
 function matTxt(ds){const m=matInfo(ds);return m?`<div style="font-size:12px;color:${m.col}">${m.t}</div>`:""}
 function ro(ds){return ds.slice(8,10)+"."+ds.slice(5,7)+"."+ds.slice(0,4)}
-const dismissedAlertKeys=new Set((()=>{try{return JSON.parse(sessionStorage.getItem("finante-dismissed-alerts")||"[]")}catch{return []}})());
+const readDismissedAlertKeys=(storage,name)=>{try{const value=JSON.parse(storage.getItem(name)||"[]");return Array.isArray(value)?value:[]}catch{return []}};
+const dismissedAlertKeys=new Set(readDismissedAlertKeys(sessionStorage,"finante-dismissed-alerts"));
+const permanentlyDismissedAlertKeys=new Set(readDismissedAlertKeys(localStorage,"finante-permanently-dismissed-alerts"));
 function dismissibleAlert(markup){
-  let hash=2166136261;for(let i=0;i<markup.length;i++){hash^=markup.charCodeAt(i);hash=Math.imul(hash,16777619)}
-  const key=(hash>>>0).toString(36);if(dismissedAlertKeys.has(key))return "";
-  return markup.replace('<div class="alert','<div data-dismiss-key="'+key+'" class="alert').replace(/<\/div>$/,'<button class="alert-close" type="button" aria-label="Închide mesajul">×</button></div>');
+  const hashText=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}return (hash>>>0).toString(36)};
+  const key=hashText(markup),permanentKey=hashText(markup.replace(/\d+(?:[.,]\d+)?/g,"#"));
+  if(dismissedAlertKeys.has(key)||permanentlyDismissedAlertKeys.has(permanentKey))return "";
+  return markup.replace('<div class="alert','<div data-dismiss-key="'+key+'" data-permanent-key="'+permanentKey+'" class="alert').replace(/<\/div>$/,'<div class="alert-actions"><button class="alert-close" type="button" aria-label="Închide până la următoarea deschidere">×</button><button class="sec alert-close-forever" type="button" aria-label="Nu mai afișa acest mesaj">Permanent</button></div></div>');
 }
 $("alerts").addEventListener("click",e=>{
-  const close=e.target.closest("button.alert-close");if(!close)return;
-  const alert=close.closest(".alert"),key=alert?.dataset.dismissKey;if(!alert||!key)return;
-  dismissedAlertKeys.add(key);try{sessionStorage.setItem("finante-dismissed-alerts",JSON.stringify([...dismissedAlertKeys]))}catch{}
+  const close=e.target.closest("button.alert-close,button.alert-close-forever");if(!close)return;
+  const alert=close.closest(".alert"),key=alert?.dataset.dismissKey,permanentKey=alert?.dataset.permanentKey;if(!alert||!key)return;
+  if(close.classList.contains("alert-close-forever")){
+    permanentlyDismissedAlertKeys.add(permanentKey);try{localStorage.setItem("finante-permanently-dismissed-alerts",JSON.stringify([...permanentlyDismissedAlertKeys]))}catch{}
+  }else{
+    dismissedAlertKeys.add(key);try{sessionStorage.setItem("finante-dismissed-alerts",JSON.stringify([...dismissedAlertKeys]))}catch{}
+  }
   alert.remove();
 });
 function renderAlerts(){
