@@ -261,9 +261,6 @@ if("serviceWorker" in navigator){
     hadController=!!navigator.serviceWorker.controller;
   });
   $("app-update-reload").addEventListener("click",()=>location.reload());
-  window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("Service worker registration failed:",err));
-  });
 }
 
 (async()=>{
