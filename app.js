@@ -52,7 +52,7 @@ const monthLabel=m=>{const a=/^(\d{4})-(\d{2})$/.exec(m||"");return a?new Intl.D
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const txOutbox=createTransactionOutbox({uid});
 const TAX=0.10;
-const savingsUi=createSavings({S,$,esc,fmt,num,uid,today,save,armed,matTxt,recalcCrypto:()=>recalcCrypto(),fxUpdate:force=>fxUpdate(force),renderTotals:()=>renderTot(),TAX});
+const savingsUi=createSavings({S,$,esc,fmt,num,uid,today,save,addTx,armed,matTxt,recalcCrypto:()=>recalcCrypto(),fxUpdate:force=>fxUpdate(force),renderTotals:()=>renderTot(),TAX});
 const {intGross}=savingsUi;
 function renderSav(){savingsUi.renderSav();renderTot()}
 

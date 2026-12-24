@@ -140,6 +140,13 @@
 <p class="mut" style="margin:8px 0 0">Cursurile (de piață, de la Twelve Data) se actualizează automat la prima deschidere a paginii după ora 19:00, ora României; le poți schimba și manual. Se folosesc doar pentru acest total. Totalul adună soldurile tuturor conturilor și cash-ului, plus economiile și investițiile.</p></section>
 
 <section class="card" data-col="Arată lista" id="sec-savings"><h2>Economii</h2><div id="sav" class="scroll"></div>
+<div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">Adaugă bani dintr-un cont principal</span><button class="sec" id="sv-fund-toggle">Arată</button></div>
+<div id="sv-fund-form" style="display:none;margin-top:10px"><div class="grid" style="align-items:end">
+  <label>Cont de economii<select id="sv-fund-target"></select></label>
+  <label>Din contul principal<select id="sv-fund-source"></select></label>
+  <label>Sumă<input id="sv-fund-amount" type="number" step="0.01" min="0" inputmode="decimal"></label>
+  <label>Data<input id="sv-fund-date" type="date"></label>
+</div><div class="row" style="margin-top:10px"><button id="sv-fund-add">Adaugă suma</button><span id="sv-fund-msg" class="mut" role="status" aria-live="polite"></span></div></div>
 <div class="grid" style="margin-top:12px;align-items:end">
   <label>Nume<input id="sv-name" placeholder="ex. Depozit nou"></label>
   <label>Tip<select id="sv-kind"><option>Depozit</option><option>Cont de economii</option><option>Altele</option></select></label>

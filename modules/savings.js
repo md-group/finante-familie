@@ -1,6 +1,6 @@
 import { normalizeSavings } from "/modules/data-validation.js";
 
-export function createSavings({ S, $, esc, fmt, num, uid, today, save, armed, matTxt, recalcCrypto, fxUpdate, renderTotals, TAX }) {
+export function createSavings({ S, $, esc, fmt, num, uid, today, save, addTx, armed, matTxt, recalcCrypto, fxUpdate, renderTotals, TAX }) {
   function termMonths(a, b) {
     if (!a || !b) return 0;
     const A = new Date(a + "T00:00:00"), B = new Date(b + "T00:00:00"); if (!(B > A)) return 0;
@@ -34,6 +34,14 @@ export function createSavings({ S, $, esc, fmt, num, uid, today, save, armed, ma
   function intTot() { const o = {}; S.sav.forEach(s => { const net = netInterest(s); if (net > 0) o[s.cur] = (o[s.cur] || 0) + net }); const ks = Object.keys(o).sort(); return ks.length ? ks.map(k => fmt(o[k], k)).join(" + ") : "–" }
 
   function renderSav() {
+    const target = $("sv-fund-target"), source = $("sv-fund-source");
+    if (target && source) {
+      const oldTarget = target.value, oldSource = source.value;
+      target.innerHTML = S.sav.filter(s => s.kind !== "Crypto").map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${s.cur})</option>`).join("") || '<option value="">(nicio economie)</option>';
+      source.innerHTML = S.accs.map(a => `<option value="${esc(a.id)}">${esc(a.acc)} (${a.cur})</option>`).join("") || '<option value="">(niciun cont)</option>';
+      if ([...target.options].some(o => o.value === oldTarget)) target.value = oldTarget;
+      if ([...source.options].some(o => o.value === oldSource)) source.value = oldSource;
+    }
     const T = {}; S.sav.forEach(s => { T[s.cur] = (T[s.cur] || 0) + balanceAt(s) });
     const tot = Object.keys(T).sort().map(k => fmt(T[k], k)).join(" + ") || "0";
     $("sav").innerHTML = `<table><tr><th>Nume</th><th>Tip</th><th>Valoare</th><th>Monedă</th><th>Dobândă (% pe an)</th><th>Început</th><th>Scadență</th><th class="n">Dobândă estimată (net)</th><th>Ultima modificare</th><th></th></tr>${S.sav.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.kind)}</td><td>${s.id === "rx" ? `<input class="bud sv" type="number" step="0.0001" min="0" inputmode="decimal" value="${s.qty || ""}" data-id="${s.id}" data-f="qty" placeholder="0"> ETH<div class="mut">≈ ${fmt(parseFloat(s.val) || 0, s.cur)}${S.eth && S.eth.usd > 0 ? ` · 1 ETH = ${fmt(S.eth.usd, "USD")}` : ""}</div>` : `<input class="bud sv" type="number" step="0.01" inputmode="decimal" value="${s.val}" data-id="${s.id}" data-f="val">${s.kind === "Cont de economii" ? `<div class="mut" style="font-size:12px">sold estimat: ${fmt(balanceAt(s), s.cur)}</div>` : ""}`}</td><td><select class="sv" data-id="${s.id}" data-f="cur">${["RON", "EUR", "USD"].map(c => `<option${c === s.cur ? " selected" : ""}>${c}</option>`).join("")}</select></td><td>${s.kind === "Crypto" ? "" : `<input class="bud sv" type="number" step="0.01" inputmode="decimal" value="${s.rate || ""}" data-id="${s.id}" data-f="rate">`}</td><td>${s.kind === "Crypto" ? "" : `<input class="sv" type="date" value="${s.start || ""}" data-id="${s.id}" data-f="start">`}</td><td>${s.kind === "Crypto" ? "" : s.kind === "Cont de economii" ? "Fără scadență" : `<input class="sv" type="date" value="${s.mat || ""}" data-id="${s.id}" data-f="mat">${matTxt(s.mat)}${termTxt(s)}`}</td><td class="n">${intTxt(s)}</td><td class="mut">${s.upd || "–"}</td><td><button class="sd" data-id="${s.id}" title="Șterge">×</button></td></tr>`).join("")}</table><div class="sum"><div><span>Total economii (sold estimat)</span><b>${tot}</b></div><div><span>Dobândă estimată netă (impozit 10%)</span><b>${intTot()}</b></div></div>`;
@@ -60,6 +68,19 @@ export function createSavings({ S, $, esc, fmt, num, uid, today, save, armed, ma
   };
   $("sv-kind").onchange = updateFormForKind;
   updateFormForKind();
+  $("sv-fund-date").value = today();
+  $("sv-fund-toggle").onclick = () => { const form = $("sv-fund-form"), open = form.style.display === "none"; form.style.display = open ? "" : "none"; $("sv-fund-toggle").textContent = open ? "Ascunde" : "Arată" };
+  $("sv-fund-add").onclick = () => {
+    const target = S.sav.find(s => s.id === $("sv-fund-target").value), source = S.accs.find(a => a.id === $("sv-fund-source").value);
+    const amount = num($("sv-fund-amount").value), message = $("sv-fund-msg");
+    if (!target || !source) { message.textContent = "Adaugă o economie și un cont principal mai întâi."; return }
+    if (target.cur !== source.cur) { message.textContent = "Moneda contului și a economiei trebuie să fie aceeași."; return }
+    if (!(amount > 0)) { message.textContent = "Introdu o sumă mai mare decât zero."; return }
+    const transaction = { id: uid(), d: $("sv-fund-date").value || today(), t: "c", a: amount, c: source.cur, acc: source.acc, cat: "Economii", n: `Alimentare: ${target.name}` };
+    target.val = Math.round((num(target.val) + amount) * 100) / 100; target.upd = today();
+    addTx(transaction); save(); renderSav(); renderTotals();
+    $("sv-fund-amount").value = ""; message.textContent = `Suma a fost adăugată la „${target.name}”.`;
+  };
   $("sv-add").onclick = () => {
     const n = $("sv-name").value.trim(); if (!n) return;
     let savings;
