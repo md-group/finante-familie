@@ -653,14 +653,10 @@ function recordHist(T,miss,accountTotalNow){
   renderProj(T,miss);
   if(miss.size||!(Math.abs(T)>0)){renderHist();return}
   const currentMonth=today().slice(0,7), fixedAssets=T-accountTotalNow;
-  const dated=[...S.tx.map(x=>x.d),...S.tr.map(x=>x.d),...S.hist.map(x=>`${x.m}-01`) ].filter(Boolean).sort();
-  const firstMonth=dated.length?dated[0].slice(0,7):currentMonth;
-  const start=new Date(`${firstMonth}-01T00:00:00`), end=new Date(`${currentMonth}-01T00:00:00`);
-  const months=[];
-  for(let d=new Date(start);d<=end;d.setMonth(d.getMonth()+1))months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);
-  const visibleMonths=months.slice(-12), history=visibleMonths.map(m=>{
+  const activeMonths=[...new Set([...S.tx.map(x=>x.d),...S.tr.map(x=>x.d)].filter(Boolean).map(d=>d.slice(0,7)))].sort();
+  const visibleMonths=(activeMonths.length?activeMonths:[currentMonth]).slice(-12), history=visibleMonths.map(m=>{
     const [year,month]=m.split("-").map(Number),lastDay=new Date(year,month,0).getDate();
-    const cutoff=m===currentMonth?today():`${m}-${String(lastDay).padStart(2,"0")}`;
+    const cutoff=`${m}-${String(lastDay).padStart(2,"0")}`;
     const bal={};
     S.accs.forEach(a=>{bal[a.cur]=(bal[a.cur]||0)+num(a.open)});
     S.tx.forEach(x=>{if(x.d<=cutoff)bal[x.c]=(bal[x.c]||0)+(x.t==="v"?x.a:-x.a)});
