@@ -1,6 +1,6 @@
 import { quoteCsvText } from "/modules/csv.js";
 
-export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile }) {
+export function createReports({ S, $, CATS, INCCATS, isOpen, isSavingsTransfer, fmt, esc, saveFile }) {
   function doneMonths(y) {
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -12,7 +12,7 @@ export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile 
   }
 
   function pivot(type, cats, yearId) {
-    const txs = S.tx.filter(x => x.t === type && !isOpen(x));
+    const txs = S.tx.filter(x => x.t === type && !isOpen(x) && !(type === "c" && isSavingsTransfer(x)));
     const year = $(yearId).value || String(new Date().getFullYear());
     const transactionMonths = txs.filter(x => x.d.slice(0, 4) === year).map(x => +x.d.slice(5, 7));
     if (!transactionMonths.length) return '<span class="mut">Nicio tranzacție în ' + year + '.</span>';
@@ -67,7 +67,7 @@ export function createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile 
     const netByCurrency = {};
     const incomeByCurrency = {};
     S.tx.forEach(x => {
-      if (isOpen(x) || x.d.slice(0, 4) !== year) return;
+      if (isOpen(x) || isSavingsTransfer(x) || x.d.slice(0, 4) !== year) return;
       const month = +x.d.slice(5, 7) - 1;
       const amount = x.t === "v" ? x.a : -x.a;
       netByCurrency[x.c] = netByCurrency[x.c] || Array(12).fill(null);

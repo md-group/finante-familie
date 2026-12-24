@@ -23,6 +23,7 @@ import {
 } from "/modules/data-validation.js";
 
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
+function isSavingsTransfer(x){return x.t==="c"&&x.cat==="Economii"&&/^Alimentare:/i.test(x.n||"")}
 let localStateIssue="",lastSyncMessage="",transactionSyncIssue="",transactionLoadIssue="";
 let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),utilities:createDefaultUtilities()};
 const localCache=readLocalState(KEY,S);
@@ -84,7 +85,7 @@ function render(){
   const mt=monthTx();
   // sumar pe monedă
   const cur={};
-  mt.filter(x=>!isOpen(x)).forEach(x=>{const o=cur[x.c]||(cur[x.c]={v:0,c:0});if(x.t==="v")o.v+=x.a;else o.c+=x.a});
+  mt.filter(x=>!isOpen(x)&&!isSavingsTransfer(x)).forEach(x=>{const o=cur[x.c]||(cur[x.c]={v:0,c:0});if(x.t==="v")o.v+=x.a;else o.c+=x.a});
   $("sum").innerHTML=sumHTML(cur);
 
   // solduri
@@ -95,7 +96,7 @@ function render(){
   // categorii
   const cs={};
   const budgetsEditable=currentUserRole==="admin"&&!memberAccess.isMemberMode();
-  mt.filter(x=>x.t==="c").forEach(x=>{const o=cs[x.cat]||(cs[x.cat]={});o[x.c]=(o[x.c]||0)+x.a});
+  mt.filter(x=>x.t==="c"&&!isSavingsTransfer(x)).forEach(x=>{const o=cs[x.cat]||(cs[x.cat]={});o[x.c]=(o[x.c]||0)+x.a});
   const monthlyIncomeRON=mt.filter(x=>x.t==="v"&&x.c==="RON"&&!isOpen(x)).reduce((sum,x)=>sum+x.a,0);
   const monthlyBudgets=CATS.reduce((sum,c)=>sum+Math.max(0,parseFloat(S.bud[c])||0),0);
   const remainingAfterBudgets=Math.round((monthlyIncomeRON-monthlyBudgets)*100)/100;
@@ -195,7 +196,7 @@ const transactionSync=createTransactionSync({
 });
 const {addTx,pushTx,delTx,loadOutbox,loadTransactions,subscribeRealtime}=transactionSync;
 const { showMessage: bkMsg, saveFile } = createBackup({ S, $, today, uid, defAccs, save, render, delTx, pushTx, migrate });
-const { renderReports } = createReports({ S, $, CATS, INCCATS, isOpen, fmt, esc, saveFile });
+const { renderReports } = createReports({ S, $, CATS, INCCATS, isOpen, isSavingsTransfer, fmt, esc, saveFile });
 const transactions=createTransactions({S,$,CATS,INCCATS,accountNames:()=>accNames(),esc,fmt,num,uid,today,save,render,armed,setCats,addTx,pushTx,delTx});
 const {resetEdit,startEdit,startDup,renderFilters,listTx}=transactions;
 function applyStatePayload(m){
@@ -697,7 +698,7 @@ $("priv-btn").onclick=()=>{document.body.classList.toggle("priv");try{localStora
 
 // ---------- buget, dobândă, obiective, export ----------
 function prevMonth(m){const a=m.split("-").map(Number),d=new Date(a[0],a[1]-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-function ronSpent(cat,m){return S.tx.filter(x=>x.t==="c"&&x.c==="RON"&&x.cat===cat&&x.d.slice(0,7)===m).reduce((a,x)=>a+x.a,0)}
+function ronSpent(cat,m){return S.tx.filter(x=>x.t==="c"&&!isSavingsTransfer(x)&&x.c==="RON"&&x.cat===cat&&x.d.slice(0,7)===m).reduce((a,x)=>a+x.a,0)}
 function cmpCat(c){
   const m=$("month").value,cur=ronSpent(c,m),pv=ronSpent(c,prevMonth(m));
   if(!cur&&!pv)return "–";
@@ -710,11 +711,11 @@ function renderCatsEst(){
   const el=$("cats-est"),m=$("month").value;
   if(m!==today().slice(0,7)){el.innerHTML="";return}
   const now=new Date(),day=now.getDate(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
-  const sp=S.tx.filter(x=>x.t==="c"&&x.c==="RON"&&x.d.slice(0,7)===m).reduce((a,x)=>a+x.a,0);
+  const sp=S.tx.filter(x=>x.t==="c"&&!isSavingsTransfer(x)&&x.c==="RON"&&x.d.slice(0,7)===m).reduce((a,x)=>a+x.a,0);
   const bt=CATS.reduce((a,c)=>a+(parseFloat(S.bud[c])||0),0);
   el.innerHTML=`<div class="mut" style="margin-top:8px">Luna curentă (doar cheltuieli în RON): ${fmt(sp,"RON")} până azi (ziua ${day} din ${dim}). La ritmul actual: ~${fmt(sp/day*dim,"RON")} la final de lună${bt>0?", față de bugetul total de "+fmt(bt,"RON"):""}.${day<5?" Estimarea e nesigură la început de lună.":""}</div>`;
 }
-const planning=createPlanning({S,$,accOf,accBal,srcList,fxr,isOpen,fmt,esc,num,uid,today,save,render,armed,intGross,balanceAt:savingsUi.balanceAt,TAX});
+const planning=createPlanning({S,$,accOf,accBal,srcList,fxr,isOpen,isSavingsTransfer,fmt,esc,num,uid,today,save,render,armed,intGross,balanceAt:savingsUi.balanceAt,TAX});
 const {renderGoals,renderEF,renderProj,pastWindow}=planning;
 
 function startRemPay(id,due){
@@ -731,9 +732,9 @@ const {renderRem}=reminders;
 
 // ---------- buget propus, listă pe zile, impozit ----------
 function bgProposal(){
-  const w=pastWindow(S.tx.filter(x=>x.t==="c"&&x.c==="RON"));if(!w)return null;
+  const w=pastWindow(S.tx.filter(x=>x.t==="c"&&!isSavingsTransfer(x)&&x.c==="RON"));if(!w)return null;
   const rows=[];
-  CATS.forEach(c=>{let sum=0;S.tx.forEach(x=>{if(x.t==="c"&&x.c==="RON"&&x.cat===c&&w.set.has(x.d.slice(0,7)))sum+=x.a});const avg=sum/w.n;if(avg>0)rows.push({c:c,avg:avg,p:Math.ceil(avg/10)*10})});
+  CATS.forEach(c=>{let sum=0;S.tx.forEach(x=>{if(x.t==="c"&&!isSavingsTransfer(x)&&x.c==="RON"&&x.cat===c&&w.set.has(x.d.slice(0,7)))sum+=x.a});const avg=sum/w.n;if(avg>0)rows.push({c:c,avg:avg,p:Math.ceil(avg/10)*10})});
   return {rows:rows,n:w.n};
 }
 $("bg-prop").onclick=()=>{

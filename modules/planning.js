@@ -1,4 +1,4 @@
-export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt, esc, num, uid, today, save, render, armed, intGross, balanceAt, TAX }) {
+export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, isSavingsTransfer, fmt, esc, num, uid, today, save, render, armed, intGross, balanceAt, TAX }) {
   let goalEdit = null, gSel = new Set();
 
   function srcAmt(id) {
@@ -47,13 +47,13 @@ export function createPlanning({ S, $, accOf, accBal, srcList, fxr, isOpen, fmt,
     const n = Math.min(12, Math.max(1, (c[0] - f[0]) * 12 + (c[1] - f[1]))); return { n, set: monthsBack(n) };
   }
   function avgExpRON() {
-    const w = pastWindow(S.tx.filter(x => x.t === "c")); if (!w) return { avg: 0, n: 0 };
-    let sum = 0; S.tx.forEach(x => { if (x.t !== "c" || !w.set.has(x.d.slice(0, 7))) return; const r = fxr(x.c); if (r) sum += x.a * r });
+    const w = pastWindow(S.tx.filter(x => x.t === "c" && !isSavingsTransfer(x))); if (!w) return { avg: 0, n: 0 };
+    let sum = 0; S.tx.forEach(x => { if (x.t !== "c" || isSavingsTransfer(x) || !w.set.has(x.d.slice(0, 7))) return; const r = fxr(x.c); if (r) sum += x.a * r });
     return { avg: sum / w.n, n: w.n };
   }
   function avgNetRON() {
-    const w = pastWindow(S.tx.filter(x => !isOpen(x))); if (!w) return null;
-    let sum = 0; S.tx.forEach(x => { if (isOpen(x) || !w.set.has(x.d.slice(0, 7))) return; const r = fxr(x.c); if (r) sum += (x.t === "v" ? x.a : -x.a) * r });
+    const w = pastWindow(S.tx.filter(x => !isOpen(x) && !isSavingsTransfer(x))); if (!w) return null;
+    let sum = 0; S.tx.forEach(x => { if (isOpen(x) || isSavingsTransfer(x) || !w.set.has(x.d.slice(0, 7))) return; const r = fxr(x.c); if (r) sum += (x.t === "v" ? x.a : -x.a) * r });
     return { avg: sum / w.n, n: w.n };
   }
   function efSrcIds() { return S.ef.src || srcList().filter(x => x.id.slice(0, 2) === "a:").map(x => x.id) }
