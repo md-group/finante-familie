@@ -170,10 +170,10 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
         const cells = domains.map(domain => {
           const entry = entryFor(row, domain.id);
           const indexInput = domain.hasIndex
-            ? `<td><input class="utility-cell" type="text" inputmode="decimal" aria-label="Index ${esc(domain.name)}, ${esc(MONTHS[row.month - 1])} ${row.year}" data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}" data-field="index" value="${entry.index === null ? "" : entry.index}"></td><td class="n" data-utility-consumption data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}">${displayConsumption(consumption(rowIndex, domain.id))}</td>`
+            ? `<td><input class="utility-cell" type="number" min="0" step="any" aria-label="Index ${esc(domain.name)}, ${esc(MONTHS[row.month - 1])} ${row.year}" data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}" data-field="index" value="${entry.index === null ? "" : entry.index}"></td><td class="n" data-utility-consumption data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}">${displayConsumption(consumption(rowIndex, domain.id))}</td>`
             : "";
           return indexInput
-            + `<td><input class="utility-cell" type="text" inputmode="decimal" aria-label="Sumă ${esc(domain.name)}, ${esc(MONTHS[row.month - 1])} ${row.year}" data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}" data-field="amount" value="${entry.amount === null ? "" : entry.amount}"></td>`
+            + `<td><input class="utility-cell" type="number" min="0" step="0.01" aria-label="Sumă ${esc(domain.name)}, ${esc(MONTHS[row.month - 1])} ${row.year}" data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}" data-field="amount" value="${entry.amount === null ? "" : entry.amount}"></td>`
             + `<td><input class="utility-cell" type="checkbox" aria-label="Achitat ${esc(domain.name)}, ${esc(MONTHS[row.month - 1])} ${row.year}" data-row-id="${esc(row.id)}" data-domain-id="${esc(domain.id)}" data-field="paid"${entry.paid ? " checked" : ""}></td>`;
         }).join("");
         return `<tr><td><select class="utility-cell" aria-label="Lună, rând ${rowIndex + 1}" data-row-id="${esc(row.id)}" data-field="month">${monthOptions}</select></td><td><select class="utility-cell" aria-label="An, rând ${rowIndex + 1}" data-row-id="${esc(row.id)}" data-field="year">${yearOptions}</select></td>${cells}<td class="n" data-utility-total-row="${esc(row.id)}">${displayNumber(rowTotal(row))}</td></tr>`;
