@@ -52,8 +52,7 @@ const monthLabel=m=>{const a=/^(\d{4})-(\d{2})$/.exec(m||"");return a?new Intl.D
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const txOutbox=createTransactionOutbox({uid});
 const TAX=0.10;
-const savingsUi=createSavings({S,$,esc,fmt,num,uid,today,save,addTx,armed,matTxt,recalcCrypto:()=>recalcCrypto(),fxUpdate:force=>fxUpdate(force),renderTotals:()=>renderTot(),TAX});
-const {intGross}=savingsUi;
+let savingsUi,intGross;
 function renderSav(){savingsUi.renderSav();renderTot()}
 
 function opts(sel,arr){sel.innerHTML=arr.map(a=>`<option>${esc(a)}</option>`).join("")}
@@ -563,6 +562,8 @@ document.querySelectorAll("section[data-col]").forEach(sec=>{
 });
 
 function armed(b){if(b.dataset.arm)return true;b.dataset.arm="1";b.textContent="Sigur?";b.style.fontSize="13px";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="×";b.style.fontSize=""}},3000);return false}
+savingsUi=createSavings({S,$,esc,fmt,num,uid,today,save,addTx,armed,matTxt,recalcCrypto:()=>recalcCrypto(),fxUpdate:force=>fxUpdate(force),renderTotals:()=>renderTot(),TAX});
+intGross=savingsUi.intGross;
 
 function defAccs(){return []}
 const accountUi=createAccounts({S,$,esc,fmt,num,uid,today,save,render,armed,startEdit,delTx});
