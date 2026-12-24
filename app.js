@@ -413,7 +413,7 @@ function renderTot(){
   const miss=new Set(),rate=c=>c==="RON"?1:(parseFloat(S.fx[c])||0);
   const conv=o=>{let t=0;Object.keys(o).forEach(c=>{const r=rate(c);if(!r&&o[c])miss.add(c);t+=o[c]*r});return t};
   const a=conv(bal),b=conv(sv),cc=conv(cr),ss=conv(sk),ff=conv(fl),T=a+b+cc+ss+ff;
-  recordHist(T,miss);
+  recordHist(T,miss,conv(bal));
   const nat=o=>Object.keys(o).sort().map(c=>fmt(Math.round(o[c]*100)/100,c)).join(" + ")||"0";
   $("tot").innerHTML=`<div class="sum"><div><span>Conturi și cash</span><b>${fmt(a,"RON")}</b><span>${nat(bal)}</span></div><div><span>Economii</span><b>${fmt(b,"RON")}</b><span>${nat(sv)}</span></div><div><span>Investiții crypto</span><b>${fmt(cc,"RON")}</b><span>${nat(cr)}</span></div><div><span>Investiții acțiuni</span><b>${fmt(ss,"RON")}</b><span>${nat(sk)}</span></div><div><span>Lichidități în platforme</span><b>${fmt(ff,"RON")}</b><span>${nat(fl)}</span></div><div><span>Total general</span><b class="${T>=0?"pos":"neg"}">${fmt(T,"RON")}</b></div></div>`+(miss.size?`<p class="neg" style="margin:8px 0 0">Introdu cursul pentru ${[...miss].sort().join(" și ")}, altfel sumele în această monedă nu intră în total.</p>`:"");
 }
@@ -648,11 +648,27 @@ function renderAlerts(){
   if((!memberPrefs||memberPrefs.alertBackup)&&has&&(ago===null||ago>=30))out.push(`<div class="alert${ago===null?" red":""}">${ago===null?"Nu ai făcut încă nicio copie de rezervă completă.":"Ultima copie de rezervă a fost acum "+ago+" zile."} Fă una din secțiunea „Date”.</div>`);
   $("alerts").innerHTML=out.map(dismissibleAlert).filter(Boolean).join("");
 }
-function recordHist(T,miss){
+function recordHist(T,miss,accountTotalNow){
   renderProj(T,miss);
   if(miss.size||!(Math.abs(T)>0)){renderHist();return}
-  const m=today().slice(0,7),t=Math.round(T*100)/100,h=S.hist.find(x=>x.m===m);
-  if(!h){S.hist.push({m:m,t:t});save()}else if(h.t!==t){h.t=t;save()}
+  const currentMonth=today().slice(0,7), fixedAssets=T-accountTotalNow;
+  const dated=[...S.tx.map(x=>x.d),...S.tr.map(x=>x.d),...S.hist.map(x=>`${x.m}-01`) ].filter(Boolean).sort();
+  const firstMonth=dated.length?dated[0].slice(0,7):currentMonth;
+  const start=new Date(`${firstMonth}-01T00:00:00`), end=new Date(`${currentMonth}-01T00:00:00`);
+  const months=[];
+  for(let d=new Date(start);d<=end;d.setMonth(d.getMonth()+1))months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);
+  const visibleMonths=months.slice(-12), history=visibleMonths.map(m=>{
+    const [year,month]=m.split("-").map(Number),lastDay=new Date(year,month,0).getDate();
+    const cutoff=m===currentMonth?today():`${m}-${String(lastDay).padStart(2,"0")}`;
+    const bal={};
+    S.accs.forEach(a=>{bal[a.cur]=(bal[a.cur]||0)+num(a.open)});
+    S.tx.forEach(x=>{if(x.d<=cutoff)bal[x.c]=(bal[x.c]||0)+(x.t==="v"?x.a:-x.a)});
+    S.tr.forEach(x=>{if(x.d<=cutoff){const from=accOf(x.from),to=accOf(x.to);if(from)bal[from.cur]=(bal[from.cur]||0)-num(x.a);if(to)bal[to.cur]=(bal[to.cur]||0)+num(x.b)}});
+    const rates={RON:1,EUR:num(S.fx.EUR),USD:num(S.fx.USD)};
+    const accountRON=Object.keys(bal).reduce((sum,c)=>sum+bal[c]*(rates[c]||0),0);
+    return {m,t:Math.round((accountRON+fixedAssets)*100)/100};
+  });
+  if(JSON.stringify(history)!==JSON.stringify(S.hist)){S.hist=history;save()}
   renderHist();
 }
 function renderHist(){
@@ -664,7 +680,7 @@ function renderHist(){
   const y=v=>pt+(mx-v)/rg*(H-pt-pb),bw=(W-pl-pr)/h.length,zero=y(0);
   const bars=h.map((x,i)=>{const yy=y(x.t),top=Math.min(yy,zero),ht=Math.max(Math.abs(yy-zero),1.5);return `<rect x="${pl+i*bw+bw*0.15}" y="${top}" width="${bw*0.7}" height="${ht}" rx="3" fill="${x.t>=0?"#1d6f5c":"#b42318"}"/><text x="${pl+i*bw+bw/2}" y="${H-6}" font-size="9" text-anchor="middle" fill="#9aa1a9">${lbl(x.m)}</text>`}).join("");
   const rows=h.slice().reverse().map((x,i,arr)=>{const prev=arr[i+1];let d="–";if(prev){const df=x.t-prev.t,pc=prev.t?df/Math.abs(prev.t)*100:0;d=`<span class="${df>=0?"pos":"neg"}">${df>=0?"+":"−"}${fmt(Math.abs(df),"RON")} (${df>=0?"+":"−"}${Math.abs(pc).toLocaleString("ro-RO",{maximumFractionDigits:1})}%)</span>`}return `<tr><td>${lbl(x.m)}</td><td class="n">${fmt(x.t,"RON")}</td><td class="n">${d}</td></tr>`}).join("");
-  el.innerHTML=`<div style="font-weight:700;margin-bottom:6px">Evoluția patrimoniului (ultimele ${h.length} luni, în RON)</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:560px" role="img" aria-label="Evoluția patrimoniului">${bars}<line x1="${pl}" x2="${W-pr}" y1="${zero}" y2="${zero}" stroke="#9aa1a9" stroke-width="0.5"/></svg><div class="scroll"><table><tr><th>Lună</th><th class="n">Total</th><th class="n">Față de luna precedentă</th></tr>${rows}</table></div><div class="mut" style="margin-top:4px">Valoarea unei luni este ultima înregistrată când ai deschis aplicația în acea lună.</div>`;
+  el.innerHTML=`<div style="font-weight:700;margin-bottom:6px">Evoluția patrimoniului (ultimele ${h.length} luni, în RON)</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:560px" role="img" aria-label="Evoluția patrimoniului">${bars}<line x1="${pl}" x2="${W-pr}" y1="${zero}" y2="${zero}" stroke="#9aa1a9" stroke-width="0.5"/></svg><div class="scroll"><table><tr><th>Lună</th><th class="n">Total</th><th class="n">Față de luna precedentă</th></tr>${rows}</table></div><div class="mut" style="margin-top:4px">Soldurile conturilor includ tranzacțiile și transferurile până la ultima zi a fiecărei luni. Economiile și investițiile folosesc valorile curente.</div>`;
 }
 function retBlock(list,cur){
   let oc=0,ov=0,re=0,dv=0,n=0;
