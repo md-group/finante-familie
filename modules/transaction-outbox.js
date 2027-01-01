@@ -309,8 +309,21 @@ export function createTransactionOutbox({ uid }) {
     return [...byId.values()];
   }
 
+  async function clear() {
+    if (!loaded) return { ok: false, error: new Error("Transaction outbox is not loaded") };
+    return withLock(() => {
+      entries = [];
+      blocked = false;
+      storageError = null;
+      const result = persist(entries);
+      if (result.ok) announceChange();
+      return result;
+    });
+  }
+
   return {
     applyTo,
+    clear,
     enqueueDelete,
     enqueueUpsert,
     flush,

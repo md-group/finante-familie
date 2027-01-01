@@ -30,11 +30,17 @@ export function createCsvTransfer({ S, $, saveFile, uid, addTx, save, render, sh
     reader.onload = () => {
       try {
         const rows = parseCSV(String(reader.result).replace(/^\ufeff/, "")).slice(1); let count = 0;
+        const keyFor = x => [x.d, x.t, Math.round(Number(x.a) * 100) / 100, x.c, x.acc, x.cat, x.n || ""].join("\u001f");
+        const existing = new Set(S.tx.map(keyFor));
         rows.forEach(row => {
           if (row.length < 6) return;
           const amount = parseFloat(row[2]);
           if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(row[0])) return;
-          addTx({ id: uid(), d: row[0], t: row[1] === "venit" ? "v" : "c", a: amount, c: row[3] || "RON", acc: row[4] || "Cash", cat: row[5] || "Diverse", n: row[6] || "" });
+          const transaction = { id: uid(), d: row[0], t: row[1] === "venit" ? "v" : "c", a: Math.round(amount * 100) / 100, c: row[3] || "RON", acc: row[4] || "Cash", cat: row[5] || "Diverse", n: row[6] || "" };
+          const key = keyFor(transaction);
+          if (existing.has(key)) return;
+          existing.add(key);
+          addTx(transaction);
           count++;
         });
         save(); render(); showMessage("Importate din CSV: " + count + " tranzacții.");

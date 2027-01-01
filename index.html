@@ -75,7 +75,7 @@
   <h1>Finanțe familie</h1><span class="mut" id="sync"></span><button class="sec" id="tx-retry" type="button" hidden>Reîncearcă încărcarea</button><button class="sec" id="sign-out" type="button">Deconectare</button>
 </header>
 <div id="app-update" class="alert" role="status" aria-live="polite" hidden>Este disponibilă o versiune nouă a aplicației.<button id="app-update-reload" type="button">Reîncarcă pentru actualizare</button></div>
-<div class="bar-top"><div class="row" style="align-items:flex-end"><label>Luna<span class="month-control"><button type="button" id="month-trigger" class="month-display sec" aria-haspopup="dialog" aria-expanded="false"><span id="month-display"></span><span class="month-chevron" aria-hidden="true"></span></button><span class="month-picker" id="month-picker" role="dialog" aria-label="Alege luna" hidden><span class="month-picker-head"><button type="button" class="sec" id="month-prev" aria-label="Anul precedent">‹</button><strong id="month-year"></strong><button type="button" class="sec" id="month-next" aria-label="Anul următor">›</button></span><span class="month-options" id="month-options"></span></span><input type="hidden" id="month"></span></label><button class="sec" id="priv-btn">Ascunde sumele</button></div></div>
+<div class="bar-top"><div class="row" style="align-items:flex-end"><label>Domeniu<select id="domain-nav" aria-label="Navighează către un domeniu"><option value="">Alege domeniul</option></select></label><label>Luna<span class="month-control"><button type="button" id="month-trigger" class="month-display sec" aria-haspopup="dialog" aria-expanded="false"><span id="month-display"></span><span class="month-chevron" aria-hidden="true"></span></button><span class="month-picker" id="month-picker" role="dialog" aria-label="Alege luna" hidden><span class="month-picker-head"><button type="button" class="sec" id="month-prev" aria-label="Anul precedent">‹</button><strong id="month-year"></strong><button type="button" class="sec" id="month-next" aria-label="Anul următor">›</button></span><span class="month-options" id="month-options"></span></span><input type="hidden" id="month"></span></label><button class="sec" id="priv-btn">Ascunde sumele</button></div></div>
 <div id="alerts"></div>
 <div id="member-disabled-banner" class="alert red" style="display:none;font-size:15px;padding:16px;text-align:center;font-weight:600">Accesul pentru acest link este momentan oprit de administratorul familiei.</div>
 
@@ -342,6 +342,19 @@
   <div id="utilities-table" class="scroll"></div>
 </section>
 
+<section class="card" data-col="Arată" id="sec-purchases">
+  <h2>Achiziții</h2>
+  <div class="purchase-form grid" style="align-items:end">
+    <label>Proiect (opțional)<input id="purchase-project" maxlength="200" placeholder="Ex.: Renovare bucătărie"></label>
+    <label>Lucru de cumpărat<input id="purchase-name" maxlength="200" placeholder="Ex.: Mașină de spălat"></label>
+    <label>Sumă estimată (RON)<input id="purchase-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input id="purchase-bought" type="checkbox"> Am cumpărat</label>
+    <label>Data achiziției<input id="purchase-date" type="date"></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button id="purchase-add">Adaugă achiziția</button><span class="mut" id="purchase-msg"></span></div>
+  <div id="purchases-list" class="scroll" style="margin-top:10px"></div>
+</section>
+
 <section class="card" data-col="Arată" id="sec-data">
   <h2>Date</h2>
   <div class="row">
@@ -357,7 +370,7 @@
   <details style="margin-top:8px"><summary class="mut">Lipește conținutul în loc de fișier</summary><textarea id="bk-text" rows="5" style="width:100%;margin-top:6px"></textarea><div class="row" style="margin-top:6px"><button class="sec" id="bk-paste">Verifică conținutul</button></div></details>
   <div class="row" style="margin-top:12px"><button class="sec" id="reset" style="color:var(--er);border-color:var(--er)">Resetează tot</button></div>
   <div id="reset-box" style="display:none;margin-top:10px">
-    <p class="neg" style="margin:0 0 8px">Se șterg toate tranzacțiile, economiile, bugetele, cursurile și tabelul de chirie/utilități, pe toate dispozitivele, fără posibilitate de anulare. Exportă mai întâi copia completă, dacă vrei să păstrezi toate datele.</p>
+    <p class="neg" style="margin:0 0 8px">Se șterg toate tranzacțiile, economiile, bugetele, cursurile, achizițiile și tabelul de chirie/utilități, pe toate dispozitivele, fără posibilitate de anulare. Exportă mai întâi copia completă, dacă vrei să păstrezi toate datele.</p>
     <div class="row"><input id="reset-txt" placeholder="Scrie ȘTERGE"><button id="reset-go" style="background:var(--er);border-color:var(--er)">Confirmă resetarea</button><button class="sec" id="reset-no">Anulează</button></div>
     <span class="mut" id="reset-msg"></span>
   </div>

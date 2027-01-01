@@ -5,7 +5,7 @@ import {
 } from "/modules/data-validation.js";
 
 const ARRAY_FIELDS = [
-  "accs", "tr", "cry", "cryF", "stk", "stkF", "px", "cpx", "hist", "goals", "rem", "sav"
+  "accs", "tr", "cry", "cryF", "stk", "stkF", "px", "cpx", "hist", "goals", "rem", "sav", "purchases"
 ];
 const OBJECT_FIELDS = ["bud", "fx", "eth", "rec", "ef", "memberAccess", "utilities"];
 

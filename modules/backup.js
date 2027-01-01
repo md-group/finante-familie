@@ -55,7 +55,7 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
         tx: S.tx, bud: S.bud, fx: S.fx, fxMeta: S.fxMeta || {}, eth: S.eth || {},
         cry: S.cry, cryF: S.cryF, stk: S.stk, stkF: S.stkF, px: S.px, cpx: S.cpx,
         hist: S.hist, goals: S.goals, ef: S.ef, rem: S.rem, taxCry: S.taxCry,
-        sav: S.sav, accs: S.accs, tr: S.tr, utilities: S.utilities
+        sav: S.sav, accs: S.accs, tr: S.tr, utilities: S.utilities, purchases: S.purchases || []
       }
     };
   }
@@ -135,7 +135,17 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
       sav,
       accs,
       tr: transfers,
-      utilities
+      utilities,
+      purchases: Array.isArray(data.purchases) ? data.purchases.filter(item =>
+        item && typeof item.id === "string" && typeof item.name === "string"
+      ).map(item => ({
+        id: item.id,
+        name: item.name.slice(0, 200),
+        project: typeof item.project === "string" ? item.project.slice(0, 200) : "",
+        amount: Number.isFinite(Number(item.amount)) ? Math.max(0, Number(item.amount)) : 0,
+        bought: !!item.bought,
+        boughtDate: typeof item.boughtDate === "string" ? item.boughtDate : ""
+      })) : []
     };
   }
 
@@ -220,6 +230,7 @@ export function createBackup({ S, $, today, uid, defAccs, save, render, delTx, p
       S.accs = backup.accs;
       S.tr = backup.tr;
       S.utilities = backup.utilities;
+      S.purchases = backup.purchases || [];
       migrate();
       $("fx-eur").value = S.fx.EUR || "";
       $("fx-usd").value = S.fx.USD || "";

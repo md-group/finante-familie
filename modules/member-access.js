@@ -48,7 +48,7 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
     const disEl = $("member-disabled-banner");
     if (ma.enabled === false) {
       if (disEl) disEl.style.display = "";
-      ["sec-sum", "sec-add", "sec-accounts", "sec-budgets", "sec-networth", "sec-savings", "sec-goals", "sec-ef", "sec-rem", "sec-crypto", "sec-stocks", "sec-cat", "sec-rep-inc", "sec-rep-exp", "sec-rep-net", "sec-list", "sec-utilities", "sec-data", "sec-member-admin"].forEach(id => {
+      ["sec-sum", "sec-add", "sec-accounts", "sec-budgets", "sec-networth", "sec-savings", "sec-goals", "sec-ef", "sec-rem", "sec-crypto", "sec-stocks", "sec-cat", "sec-rep-inc", "sec-rep-exp", "sec-rep-net", "sec-list", "sec-utilities", "sec-purchases", "sec-data", "sec-member-admin"].forEach(id => {
         const el = $(id);
         if (el) el.style.display = "none";
       });
@@ -77,6 +77,7 @@ export function createMemberAccess({ S, $, defMemberAccess, save }) {
     setV("sec-savings", false);
     setV("sec-ef", false);
     setV("sec-utilities", false);
+    setV("sec-purchases", false);
     setV("sec-data", false);
     setV("sec-member-admin", false);
   }

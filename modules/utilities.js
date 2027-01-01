@@ -126,11 +126,14 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
     const average = averageTotal();
     const difference = average === null || S.utilities.reference === null
       ? null
-      : average - S.utilities.reference;
+      : S.utilities.reference - average;
     const averageCell = $("utilities-average");
     const differenceCell = $("utilities-difference");
     if (averageCell) averageCell.textContent = displayNumber(average);
-    if (differenceCell) differenceCell.textContent = displayNumber(difference);
+    if (differenceCell) {
+      differenceCell.textContent = displayNumber(difference);
+      differenceCell.className = difference === null ? "" : difference >= 0 ? "pos" : "neg";
+    }
   }
 
   function renderUtilities() {
@@ -181,7 +184,7 @@ export function createUtilities({ S, $, save, uid, esc, isAdmin }) {
       : `<tr><td colspan="${3 + domainColumnCount}" class="mut">Adaugă un domeniu sau un rând pentru a începe.</td></tr>`;
     table.innerHTML = `<table>${header}<tbody>${body}</tbody></table>`;
 
-    $("utilities-summary").innerHTML = `<div class="utility-summary-item"><span class="utility-summary-label">Media totalului</span><strong id="utilities-average"></strong></div><label class="utility-summary-item"><span class="utility-summary-label">Valoare de referință</span><input id="utilities-reference" type="number" min="0" step="0.01" value="${S.utilities.reference === null ? "" : S.utilities.reference}"></label><div class="utility-summary-item"><span class="utility-summary-label">Diferență (medie-valoare)</span><strong id="utilities-difference"></strong></div>`;
+    $("utilities-summary").innerHTML = `<div class="utility-summary-item"><span class="utility-summary-label">Media totalului</span><strong id="utilities-average"></strong></div><label class="utility-summary-item"><span class="utility-summary-label">Valoare de referință</span><input id="utilities-reference" type="number" min="0" step="0.01" value="${S.utilities.reference === null ? "" : S.utilities.reference}"></label><div class="utility-summary-item"><span class="utility-summary-label">Diferență (referință-mediă)</span><strong id="utilities-difference"></strong></div>`;
     updateComputed();
   }
 

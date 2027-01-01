@@ -65,15 +65,20 @@ export function createAccounts({ S, $, esc, fmt, num, uid, today, save, render, 
       const account = accountById(id);
       return account ? accountLabel(account) : "cont șters";
     };
-    $("tr-list").innerHTML = rows.length
-      ? `<table><tr><th>Data</th><th>De la</th><th>Către</th><th class="n">Sumă</th><th class="n">Primit</th><th class="n">Curs</th><th>Notă</th><th></th></tr>${rows.map(transfer => {
+    const monthName = date => new Intl.DateTimeFormat("ro-RO", { month: "long", year: "numeric" }).format(new Date(date.slice(0, 7) + "-01T00:00:00"));
+    let currentMonth = "";
+    const body = rows.map(transfer => {
+        const month = transfer.d.slice(0, 7);
+        const heading = month !== currentMonth ? (currentMonth = month, `<tr class="monthrow"><td colspan="8"><b>${esc(monthName(transfer.d))}</b></td></tr>`) : "";
         const from = accountById(transfer.from), to = accountById(transfer.to);
         const differentCurrencies = from && to && from.cur !== to.cur;
         const exchangeRate = amount => amount > 0
           ? "1 " + from.cur + " = " + (transfer.b / amount).toLocaleString("ro-RO", { maximumFractionDigits: 4 }) + " " + to.cur
           : "–";
-        return `<tr><td>${transfer.d}</td><td>${esc(nameFor(transfer.from))}</td><td>${esc(nameFor(transfer.to))}</td><td class="n">${fmt(num(transfer.a), from ? from.cur : "")}</td><td class="n">${differentCurrencies ? fmt(num(transfer.b), to.cur) : "–"}</td><td class="n">${differentCurrencies ? exchangeRate(num(transfer.a)) : "–"}</td><td>${esc(transfer.n || "")}</td><td><button class="ed" data-id="${transfer.id}" title="Editează">✎</button><button class="xl" data-id="${transfer.id}" title="Șterge">×</button></td></tr>`;
-      }).join("")}</table>`
+        return `${heading}<tr><td>${transfer.d}</td><td>${esc(nameFor(transfer.from))}</td><td>${esc(nameFor(transfer.to))}</td><td class="n">${fmt(num(transfer.a), from ? from.cur : "")}</td><td class="n">${differentCurrencies ? fmt(num(transfer.b), to.cur) : "–"}</td><td class="n">${differentCurrencies ? exchangeRate(num(transfer.a)) : "–"}</td><td>${esc(transfer.n || "")}</td><td><button class="ed" data-id="${transfer.id}" title="Editează">✎</button><button class="xl" data-id="${transfer.id}" title="Șterge">×</button></td></tr>`;
+      }).join("");
+    $("tr-list").innerHTML = rows.length
+      ? `<table><tr><th>Data</th><th>De la</th><th>Către</th><th class="n">Sumă</th><th class="n">Primit</th><th class="n">Curs</th><th>Notă</th><th></th></tr>${body}</table>`
       : '<span class="mut">Niciun transfer.</span>';
   }
 
@@ -142,20 +147,24 @@ export function createAccounts({ S, $, esc, fmt, num, uid, today, save, render, 
     items.sort((a, b) => a.d.localeCompare(b.d) || a.index - b.index);
     const running = {}, totals = {};
     if (account && num(account.open)) running[account.cur] = num(account.open);
+    const monthName = date => new Intl.DateTimeFormat("ro-RO", { month: "long", year: "numeric" }).format(new Date(date.slice(0, 7) + "-01T00:00:00"));
+    let previousMonth = "";
     const rows = items.map(item => {
+      const month = item.d.slice(0, 7);
+      const heading = month !== previousMonth ? (previousMonth = month, `<tr class="monthrow"><td colspan="7"><b>${esc(monthName(item.d))}</b></td></tr>`) : "";
       if (item.kind !== "transaction") {
         const transfer = item.transfer, outgoing = item.kind === "out";
         const other = accountById(outgoing ? transfer.to : transfer.from);
         const amount = outgoing ? num(transfer.a) : num(transfer.b);
         running[account.cur] = (running[account.cur] || 0) + (outgoing ? -amount : amount);
-        return `<tr><td>${transfer.d}</td><td><i>Transfer</i></td><td><i>${outgoing ? "către " : "de la "}${esc(other ? accountLabel(other) : "cont șters")}${transfer.n ? " · " + esc(transfer.n) : ""}</i></td><td class="n pos">${outgoing ? "" : fmt(amount, account.cur)}</td><td class="n">${outgoing ? fmt(amount, account.cur) : ""}</td><td class="n ${running[account.cur] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[account.cur] * 100) / 100, account.cur)}</td><td></td></tr>`;
+        return `${heading}<tr><td>${transfer.d}</td><td><i>Transfer</i></td><td><i>${outgoing ? "către " : "de la "}${esc(other ? accountLabel(other) : "cont șters")}${transfer.n ? " · " + esc(transfer.n) : ""}</i></td><td class="n pos">${outgoing ? "" : fmt(amount, account.cur)}</td><td class="n">${outgoing ? fmt(amount, account.cur) : ""}</td><td class="n ${running[account.cur] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[account.cur] * 100) / 100, account.cur)}</td><td></td></tr>`;
       }
       const transaction = item.transaction, signedAmount = transaction.t === "v" ? transaction.a : -transaction.a;
       running[transaction.c] = (running[transaction.c] || 0) + signedAmount;
       const total = totals[transaction.c] || (totals[transaction.c] = { income: 0, expense: 0 });
       if (transaction.t === "v") total.income += transaction.a;
       else total.expense += transaction.a;
-      return `<tr><td>${transaction.d}</td><td>${esc(transaction.cat)}</td><td>${esc(transaction.n || "")}</td><td class="n pos">${transaction.t === "v" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n">${transaction.t === "c" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n ${running[transaction.c] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[transaction.c] * 100) / 100, transaction.c)}</td><td><button class="ed" data-id="${transaction.id}" title="Editează">✎</button><button class="xl" data-id="${transaction.id}" title="Șterge">×</button></td></tr>`;
+      return `${heading}<tr><td>${transaction.d}</td><td>${esc(transaction.cat)}</td><td>${esc(transaction.n || "")}</td><td class="n pos">${transaction.t === "v" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n">${transaction.t === "c" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n ${running[transaction.c] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[transaction.c] * 100) / 100, transaction.c)}</td><td><button class="ed" data-id="${transaction.id}" title="Editează">✎</button><button class="xl" data-id="${transaction.id}" title="Șterge">×</button></td></tr>`;
     }).reverse();
     const summary = Object.keys(totals).sort().map(currency =>
       `<div><span>Total ${currency}</span><b>+${fmt(totals[currency].income, currency)} / −${fmt(totals[currency].expense, currency)}</b></div>`

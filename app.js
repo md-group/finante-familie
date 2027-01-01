@@ -14,6 +14,7 @@ import { createMetadataSync } from "/modules/metadata-sync.js";
 import { createTransactionSync } from "/modules/transaction-sync.js";
 import { createCsvTransfer } from "/modules/csv-transfer.js";
 import { createDefaultUtilities, normalizeUtilities, createUtilities } from "/modules/utilities.js";
+import { normalizePurchases, createPurchases } from "/modules/purchases.js";
 import { readLocalState, writeLocalState } from "/modules/local-state.js";
 import { createTransactionOutbox } from "/modules/transaction-outbox.js";
 import {
@@ -25,9 +26,10 @@ import {
 function isOpen(x){return x.t==="v"&&(x.cat==="Sold inițial"||/sold\s*ini[țţt]ial/i.test(x.n||""))}
 function isSavingsTransfer(x){return x.t==="c"&&x.cat==="Economii"&&/^Alimentare:/i.test(x.n||"")}
 let localStateIssue="",lastSyncMessage="",transactionSyncIssue="",transactionLoadIssue="";
-let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),utilities:createDefaultUtilities()};
+let S={tx:[],bud:{},fx:{EUR:0,USD:0},fxMeta:null,eth:{},accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),utilities:createDefaultUtilities(),purchases:[]};
 const localCache=readLocalState(KEY,S);
 S=localCache.state;
+S.purchases=normalizePurchases(S.purchases||[]);
 try{
   S.utilities=normalizeUtilities(S.utilities??createDefaultUtilities());
 }catch(error){
@@ -77,6 +79,27 @@ function bindMonthPicker(inputId,prefix,onChange){
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!picker.hidden){close();trigger.focus()}});
 }
 bindMonthPicker("month","month",render);
+
+const domainOptions=[
+  ["sec-sum","Rezumatul lunii"],["sec-add","Adaugă tranzacție"],["sec-accounts","Conturi și cash"],
+  ["sec-budgets","Cheltuieli și bugete"],["sec-networth","Patrimoniu"],["sec-savings","Economii"],
+  ["sec-goals","Obiective"],["sec-ef","Fond de urgență"],["sec-rem","Plăți de reținut"],
+  ["sec-crypto","Investiții crypto"],["sec-stocks","Investiții acțiuni"],["sec-cat","Evidență pe categorie"],
+  ["sec-rep-inc","Venituri"],["sec-rep-exp","Cheltuieli"],["sec-rep-net","Economie netă"],
+  ["sec-list","Tranzacții"],["sec-utilities","Chirie, utilități și consum"],["sec-purchases","Achiziții"],
+  ["sec-data","Date"]
+];
+if($("domain-nav")){
+  $("domain-nav").insertAdjacentHTML("beforeend",domainOptions.map(([id,label])=>`<option value="${id}">${esc(label)}</option>`).join(""));
+  $("domain-nav").onchange=()=>{
+    const id=$("domain-nav").value;if(!id)return;
+    const section=$(id);
+    if(section&&section.style.display!=="none"){
+      section.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+    $("domain-nav").value="";
+  };
+}
 
 function monthTx(){const m=$("month").value;return S.tx.filter(x=>x.d.slice(0,7)===m)}
 const TRANSACTION_PAGE_SIZE = 1000;
@@ -135,7 +158,7 @@ function render(){
   const L=listTx();
   $("list").innerHTML=L.length?listHTML(L):'<span class="mut">Nicio tranzacție.</span>';
 
-  renderSav();renderReports();renderLedger();renderCat();renderInv();renderAlerts();renderGoals();renderEF();renderRem();renderCatsEst();renderUtilities();
+  renderSav();renderReports();renderLedger();renderCat();renderInv();renderAlerts();renderGoals();renderEF();renderRem();renderCatsEst();renderUtilities();renderPurchases();
   applyMemberPermissions();updateMemberAccessUI();
 }
 
@@ -143,6 +166,7 @@ const memberAccess = createMemberAccess({ S, $, defMemberAccess, save });
 const { renderUtilities } = createUtilities({
   S, $, save, uid, esc, isAdmin: () => currentUserRole === "admin"
 });
+const { renderPurchases } = createPurchases({ S, $, esc, fmt, uid, today, save, render });
 const {
   setMemberMode,
   getSecPerms,
@@ -175,7 +199,7 @@ function persistLocalState(){
   if(lastSyncMessage)setSyncStatus(lastSyncMessage);
 }
 function cloneMeta(value){return JSON.parse(JSON.stringify(value||{}))}
-function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess(),utilities:S.utilities}}
+function statePayload(){return {bud:S.bud,rec:S.rec,sav:S.sav,fx:S.fx,fxMeta:S.fxMeta||{},eth:S.eth||{},accs:S.accs,tr:S.tr,cry:S.cry,cryF:S.cryF,stk:S.stk,stkF:S.stkF,px:S.px,cpx:S.cpx,bkAt:S.bkAt||null,hist:S.hist,goals:S.goals,ef:S.ef,rem:S.rem,taxCry:S.taxCry||"",memberAccess:S.memberAccess||defMemberAccess(),utilities:S.utilities,purchases:S.purchases||[]}}
 const metadataSync=createMetadataSync({
   getClient:()=>SB,getRole:()=>currentUserRole,isMemberMode:()=>memberAccess.isMemberMode(),
   getReady:()=>metaReady,getSnapshot:statePayload,persistLocalState,
@@ -232,6 +256,7 @@ function applyStatePayload(m){
   S.rec=m.rec||{amt:0,cur:"RON",acc:"Cash",day:1};
   S.sav=savings;
   S.memberAccess=m.memberAccess||defMemberAccess();
+  S.purchases=normalizePurchases(m.purchases||[]);
   if(currentUserRole==="admin"&&m.utilities!==undefined)S.utilities=normalizeUtilities(m.utilities);
   if($("fx-eur"))$("fx-eur").value=S.fx.EUR||"";
   if($("fx-usd"))$("fx-usd").value=S.fx.USD||"";
@@ -314,7 +339,7 @@ if("serviceWorker" in navigator){
         stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],
         bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",cpx:[],px:[],
         rec:{amt:0,cur:"RON",acc:"Cash",day:1},sav:[],memberAccess:defMemberAccess(),
-        utilities:createDefaultUtilities()
+        utilities:createDefaultUtilities(),purchases:[]
       });
       initMemberAdminEvents();
       applyMemberPermissions();
@@ -438,19 +463,22 @@ $("reset-go").onclick=async()=>{
     accs:defAccs(),tr:[],cry:[],cryF:[{id:"cf1",plat:"Revolut X",amt:0}],stk:[],
     stkF:[{id:"sf1",plat:"",cur:"RON",amt:0},{id:"sf2",plat:"",cur:"EUR",amt:0},{id:"sf3",plat:"",cur:"USD",amt:0}],
     px:[],cpx:[],bkAt:null,hist:[],goals:[],ef:{months:6,src:null},rem:[],taxCry:"",
-    memberAccess:defMemberAccess(),utilities:createDefaultUtilities()
+    memberAccess:defMemberAccess(),utilities:createDefaultUtilities(),purchases:[]
   };
   try{
     if(!SB)throw new Error("supabase_unavailable");
     const {data:nextVersion,error}=await SB.rpc("reset_app_state",{reset_state:resetState});
     if(error)throw error;
 
+    const outboxClear=await txOutbox.clear();
+    if(!outboxClear.ok)throw outboxClear.error;
+    try{localStorage.removeItem(FLAG)}catch(error){console.warn("Could not clear transaction reconciliation marker:",error)}
     S.tx=[];S.bud=resetState.bud;S.rec=resetState.rec;S.fx=resetState.fx;S.fxMeta=resetState.fxMeta;
     S.eth=resetState.eth;S.cry=resetState.cry;S.stk=resetState.stk;S.px=resetState.px;S.cpx=resetState.cpx;
     S.hist=resetState.hist;S.goals=resetState.goals;S.ef=resetState.ef;S.rem=resetState.rem;
     S.taxCry=resetState.taxCry;S.accs=resetState.accs;S.tr=resetState.tr;S.cryF=resetState.cryF;
     S.stkF=resetState.stkF;S.sav=resetState.sav;S.memberAccess=resetState.memberAccess;
-    S.utilities=resetState.utilities;
+    S.utilities=resetState.utilities;S.purchases=[];
     metaVersion=Number(nextVersion)||metaVersion+1;
     lastSyncedMeta=cloneMeta(resetState);
     persistLocalState();
@@ -759,11 +787,14 @@ function catColor(c){let h=0;for(const ch of String(c))h=(h*31+ch.charCodeAt(0))
 function listHTML(L){
   const days=[];let cur=null;
   L.forEach(x=>{if(!cur||cur.d!==x.d){cur={d:x.d,items:[]};days.push(cur)}cur.items.push(x)});
+  let currentMonth="";
   const body=days.map(g=>{
+    const month=g.d.slice(0,7);
+    const heading=month!==currentMonth?(currentMonth=month,`<tr class="monthrow"><td colspan="5"><b>${esc(new Intl.DateTimeFormat("ro-RO",{month:"long",year:"numeric"}).format(new Date(month+"-01T00:00:00")))}</b></td></tr>`):"";
     const net={};g.items.forEach(x=>{net[x.c]=(net[x.c]||0)+(x.t==="v"?x.a:-x.a)});
     const sub=Object.keys(net).sort().map(c=>{const v=Math.round(net[c]*100)/100;return `<span class="${v>=0?"pos":"neg"}">${v>=0?"+":"−"}${fmt(Math.abs(v),c)}</span>`}).join(" · ");
     const wd=WD[new Date(g.d+"T00:00:00").getDay()];
-    return `<tr class="dayrow"><td colspan="3"><b>${wd}, ${g.d.slice(8,10)}.${g.d.slice(5,7)}.${g.d.slice(0,4)}</b> <span class="mut">· ${g.items.length} ${g.items.length===1?"tranzacție":"tranzacții"}</span></td><td class="n" colspan="2"><b>${sub}</b></td></tr>`+g.items.map(x=>`<tr><td><span class="dot" style="background:${catColor(x.cat)}"></span>${esc(x.cat)}</td><td>${esc(x.acc)}</td><td>${esc(x.n)}</td><td class="n ${x.t==="v"?"pos":"neg"}">${x.t==="v"?"+":"−"}${fmt(x.a,x.c)}</td><td><button class="ed" data-id="${x.id}" title="Editează">✎</button><button class="dup" data-id="${x.id}" title="Duplică">⧉</button><button class="x" data-id="${x.id}" title="Șterge">×</button></td></tr>`).join("");
+    return `${heading}<tr class="dayrow"><td colspan="3"><b>${wd}, ${g.d.slice(8,10)}.${g.d.slice(5,7)}.${g.d.slice(0,4)}</b> <span class="mut">· ${g.items.length} ${g.items.length===1?"tranzacție":"tranzacții"}</span></td><td class="n" colspan="2"><b>${sub}</b></td></tr>`+g.items.map(x=>`<tr><td><span class="dot" style="background:${catColor(x.cat)}"></span>${esc(x.cat)}</td><td>${esc(x.acc)}</td><td>${esc(x.n)}</td><td class="n ${x.t==="v"?"pos":"neg"}">${x.t==="v"?"+":"−"}${fmt(x.a,x.c)}</td><td><button class="ed" data-id="${x.id}" title="Editează">✎</button><button class="dup" data-id="${x.id}" title="Duplică">⧉</button><button class="x" data-id="${x.id}" title="Șterge">×</button></td></tr>`).join("");
   }).join("");
   return `<table><tr><th>Categorie</th><th>Cont</th><th>Notă</th><th class="n">Sumă</th><th></th></tr>${body}</table>`;
 }
