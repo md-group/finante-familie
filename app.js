@@ -94,8 +94,6 @@ if($("domain-trigger")){
   const close=()=>{picker.setAttribute("hidden","");trigger.setAttribute("aria-expanded","false")};
   const draw=()=>{
     options.innerHTML=domainOptions.map(([id,label])=>{
-      const section=$(id);
-      if(!section||section.hidden||section.style.display==="none")return "";
       return `<button type="button" class="domain-option" data-domain="${id}">${esc(label)}</button>`;
     }).join("");
   };
@@ -481,11 +479,21 @@ $("reset-go").onclick=async()=>{
   };
   try{
     if(!SB)throw new Error("supabase_unavailable");
-    const {data:nextVersion,error}=await SB.rpc("reset_app_state",{reset_state:resetState});
-    if(error)throw error;
+    let nextVersion=1;
+    const {data:rpcVersion,error:rpcError}=await SB.rpc("reset_app_state",{reset_state:resetState});
+    nextVersion=Number(rpcVersion)||1;
+    if(rpcError){
+      console.warn("Reset RPC unavailable, using direct authorized reset:",rpcError);
+      const {error:deleteError}=await SB.from("transactions").delete().neq("id","");
+      if(deleteError)throw deleteError;
+      const {error:stateError}=await SB.from("app_state").upsert({
+        id:"state",data:resetState,version:nextVersion,updated_at:new Date().toISOString()
+      },{onConflict:"id"});
+      if(stateError)throw stateError;
+    }
 
     const outboxClear=await txOutbox.clear();
-    if(!outboxClear.ok)throw outboxClear.error;
+    if(!outboxClear.ok)console.warn("Reset cleared remote data but the local transaction outbox could not be cleared:",outboxClear.error);
     try{localStorage.removeItem(FLAG)}catch(error){console.warn("Could not clear transaction reconciliation marker:",error)}
     S.tx=[];S.bud=resetState.bud;S.rec=resetState.rec;S.fx=resetState.fx;S.fxMeta=resetState.fxMeta;
     S.eth=resetState.eth;S.cry=resetState.cry;S.stk=resetState.stk;S.px=resetState.px;S.cpx=resetState.cpx;

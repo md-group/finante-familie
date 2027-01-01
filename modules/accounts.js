@@ -148,30 +148,34 @@ export function createAccounts({ S, $, esc, fmt, num, uid, today, save, render, 
     const running = {}, totals = {};
     if (account && num(account.open)) running[account.cur] = num(account.open);
     const monthName = date => new Intl.DateTimeFormat("ro-RO", { month: "long", year: "numeric" }).format(new Date(date.slice(0, 7) + "-01T00:00:00"));
-    let previousMonth = "";
     const rows = items.map(item => {
-      const month = item.d.slice(0, 7);
-      const heading = month !== previousMonth ? (previousMonth = month, `<tr class="monthrow"><td colspan="7"><b>${esc(monthName(item.d))}</b></td></tr>`) : "";
       if (item.kind !== "transaction") {
         const transfer = item.transfer, outgoing = item.kind === "out";
         const other = accountById(outgoing ? transfer.to : transfer.from);
         const amount = outgoing ? num(transfer.a) : num(transfer.b);
         running[account.cur] = (running[account.cur] || 0) + (outgoing ? -amount : amount);
-        return `${heading}<tr><td>${transfer.d}</td><td><i>Transfer</i></td><td><i>${outgoing ? "către " : "de la "}${esc(other ? accountLabel(other) : "cont șters")}${transfer.n ? " · " + esc(transfer.n) : ""}</i></td><td class="n pos">${outgoing ? "" : fmt(amount, account.cur)}</td><td class="n">${outgoing ? fmt(amount, account.cur) : ""}</td><td class="n ${running[account.cur] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[account.cur] * 100) / 100, account.cur)}</td><td></td></tr>`;
+        return `<tr><td>${transfer.d}</td><td><i>Transfer</i></td><td><i>${outgoing ? "către " : "de la "}${esc(other ? accountLabel(other) : "cont șters")}${transfer.n ? " · " + esc(transfer.n) : ""}</i></td><td class="n pos">${outgoing ? "" : fmt(amount, account.cur)}</td><td class="n">${outgoing ? fmt(amount, account.cur) : ""}</td><td class="n ${running[account.cur] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[account.cur] * 100) / 100, account.cur)}</td><td></td></tr>`;
       }
       const transaction = item.transaction, signedAmount = transaction.t === "v" ? transaction.a : -transaction.a;
       running[transaction.c] = (running[transaction.c] || 0) + signedAmount;
       const total = totals[transaction.c] || (totals[transaction.c] = { income: 0, expense: 0 });
       if (transaction.t === "v") total.income += transaction.a;
       else total.expense += transaction.a;
-      return `${heading}<tr><td>${transaction.d}</td><td>${esc(transaction.cat)}</td><td>${esc(transaction.n || "")}</td><td class="n pos">${transaction.t === "v" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n">${transaction.t === "c" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n ${running[transaction.c] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[transaction.c] * 100) / 100, transaction.c)}</td><td><button class="ed" data-id="${transaction.id}" title="Editează">✎</button><button class="xl" data-id="${transaction.id}" title="Șterge">×</button></td></tr>`;
-    }).reverse();
+      return `<tr><td>${transaction.d}</td><td>${esc(transaction.cat)}</td><td>${esc(transaction.n || "")}</td><td class="n pos">${transaction.t === "v" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n">${transaction.t === "c" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n ${running[transaction.c] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[transaction.c] * 100) / 100, transaction.c)}</td><td><button class="ed" data-id="${transaction.id}" title="Editează">✎</button><button class="xl" data-id="${transaction.id}" title="Șterge">×</button></td></tr>`;
+    });
+    let previousMonth = "";
+    const groupedRows = rows.map((row, index) => ({ row, item: items[index] })).reverse().map(({ row, item }) => {
+      const month = item.d.slice(0, 7);
+      if (month === previousMonth) return row;
+      previousMonth = month;
+      return `<tr class="monthrow"><td colspan="7"><b>${esc(monthName(item.d))}</b></td></tr>` + row;
+    }).join("");
     const summary = Object.keys(totals).sort().map(currency =>
       `<div><span>Total ${currency}</span><b>+${fmt(totals[currency].income, currency)} / −${fmt(totals[currency].expense, currency)}</b></div>`
     ).join("");
     element.innerHTML = `<h2>Evidență: ${esc(account ? accountLabel(account) : "Alte conturi")}</h2>`
       + (account ? `<div class="row" id="led-open-wrap" style="margin-bottom:8px;align-items:flex-end"><label>Sold inițial (${account.cur})<input id="led-open" type="number" step="0.01" inputmode="decimal" value="${account.open || ""}" placeholder="0"></label></div>` : "")
-      + (items.length ? `<div class="scroll"><table><tr><th>Data</th><th>Categorie</th><th>Notă</th><th class="n">Venit</th><th class="n">Cheltuială</th><th class="n">Sold</th><th></th></tr>${rows.join("")}</table></div><div class="sum">${summary}</div>` : '<span class="mut">Nicio tranzacție pe acest cont.</span>')
+      + (items.length ? `<div class="scroll"><table><tr><th>Data</th><th>Categorie</th><th>Notă</th><th class="n">Venit</th><th class="n">Cheltuială</th><th class="n">Sold</th><th></th></tr>${groupedRows}</table></div><div class="sum">${summary}</div>` : '<span class="mut">Nicio tranzacție pe acest cont.</span>')
       + '<div class="row" style="margin-top:8px"><button class="sec" id="led-x">Închide</button></div>';
     $("led-x").onclick = () => { ledgerAccountId = null; renderLedger(); };
     if (account) $("led-open").onchange = () => { account.open = num($("led-open").value); save(); render(); };

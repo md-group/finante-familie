@@ -1,4 +1,4 @@
-const CACHE_NAME = "finante-familie-shell-v42";
+const CACHE_NAME = "finante-familie-shell-v43";
 
 const SHELL_ASSETS = [
   "/",
