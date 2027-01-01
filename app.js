@@ -89,16 +89,30 @@ const domainOptions=[
   ["sec-list","Tranzacții"],["sec-utilities","Chirie, utilități și consum"],["sec-purchases","Achiziții"],
   ["sec-data","Date"]
 ];
-if($("domain-nav")){
-  $("domain-nav").insertAdjacentHTML("beforeend",domainOptions.map(([id,label])=>`<option value="${id}">${esc(label)}</option>`).join(""));
-  $("domain-nav").onchange=()=>{
-    const id=$("domain-nav").value;if(!id)return;
-    const section=$(id);
-    if(section&&section.style.display!=="none"){
-      section.scrollIntoView({behavior:"smooth",block:"start"});
-    }
-    $("domain-nav").value="";
+if($("domain-trigger")){
+  const trigger=$("domain-trigger"),picker=$("domain-picker"),options=$("domain-options"),control=trigger.closest(".domain-control");
+  const close=()=>{picker.setAttribute("hidden","");trigger.setAttribute("aria-expanded","false")};
+  const draw=()=>{
+    options.innerHTML=domainOptions.map(([id,label])=>{
+      const section=$(id);
+      if(!section||section.hidden||section.style.display==="none")return "";
+      return `<button type="button" class="domain-option" data-domain="${id}">${esc(label)}</button>`;
+    }).join("");
   };
+  draw();
+  trigger.onclick=()=>{if(picker.hasAttribute("hidden")){draw();picker.removeAttribute("hidden");trigger.setAttribute("aria-expanded","true")}else close()};
+  options.onclick=e=>{
+    const button=e.target.closest("[data-domain]");
+    if(!button)return;
+    const section=$(button.dataset.domain);
+    if(section){
+      section.scrollIntoView({behavior:"smooth",block:"start"});
+      $("domain-display").textContent=button.textContent;
+    }
+    close();
+  };
+  document.addEventListener("click",e=>{if(!control.contains(e.target))close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!picker.hidden){close();trigger.focus()}});
 }
 
 function monthTx(){const m=$("month").value;return S.tx.filter(x=>x.d.slice(0,7)===m)}
