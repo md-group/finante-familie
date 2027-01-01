@@ -87,13 +87,14 @@ const domainOptions=[
   ["sec-crypto","Investiții crypto"],["sec-stocks","Investiții acțiuni"],["sec-cat","Evidență pe categorie"],
   ["sec-rep-inc","Venituri"],["sec-rep-exp","Cheltuieli"],["sec-rep-net","Economie netă"],
   ["sec-list","Tranzacții"],["sec-utilities","Chirie, utilități și consum"],["sec-purchases","Achiziții"],
-  ["sec-data","Date"]
+  ["sec-member-admin","Acces membru familie"],["sec-data","Date"]
 ];
 if($("domain-trigger")){
   const trigger=$("domain-trigger"),picker=$("domain-picker"),options=$("domain-options"),control=trigger.closest(".domain-control");
   const close=()=>{picker.setAttribute("hidden","");trigger.setAttribute("aria-expanded","false")};
   const draw=()=>{
     options.innerHTML=domainOptions.map(([id,label])=>{
+      if(id==="sec-member-admin"&&currentUserRole==="member")return "";
       return `<button type="button" class="domain-option" data-domain="${id}">${esc(label)}</button>`;
     }).join("");
   };
@@ -104,6 +105,14 @@ if($("domain-trigger")){
     if(!button)return;
     const section=$(button.dataset.domain);
     if(section){
+      if(button.dataset.domain==="sec-cat"){
+        $("cat-wrap").style.display="";
+        $("cat-toggle").textContent="Ascunde";
+      }
+      if(button.dataset.domain==="sec-list"){
+        $("list-wrap").style.display="";
+        $("list-toggle").textContent="Ascunde lista";
+      }
       if(section.dataset.col){
         const wrap=Array.from(section.children).find(child=>child.classList?.contains("domain-wrap"));
         if(wrap)wrap.style.display="";
