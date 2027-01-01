@@ -72,6 +72,14 @@ export function createMetadataSync({
     pushMeta, setPreloadBaseline, getPreloadChanges, clearPreloadChanges,
     hasPending: () => timer !== null || waiters.length > 0,
     isDirty: () => dirty,
-    lastSucceeded: getLastSucceeded
+    lastSucceeded: getLastSucceeded,
+    cancelPending: () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      dirty = false;
+      const pending = waiters;
+      waiters = [];
+      pending.forEach(resolve => resolve(false));
+    }
   };
 }

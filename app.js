@@ -104,11 +104,11 @@ if($("domain-trigger")){
     if(!button)return;
     const section=$(button.dataset.domain);
     if(section){
-      const wrap=section.querySelector(":scope > .domain-wrap");
-      if(wrap){
-        wrap.style.display="";
-        const button=section.querySelector(":scope > .row > button.sec");
-        if(button)button.textContent="Ascunde"+(section.dataset.col||"").slice(5);
+      if(section.dataset.col){
+        const wrap=Array.from(section.children).find(child=>child.classList?.contains("domain-wrap"));
+        if(wrap)wrap.style.display="";
+        const toggle=section.querySelector(":scope > .row > button.sec");
+        if(toggle)toggle.textContent="Ascunde"+section.dataset.col.slice(5);
       }
       section.scrollIntoView({behavior:"smooth",block:"start"});
       $("domain-display").textContent=button.textContent;
@@ -485,21 +485,25 @@ $("reset-go").onclick=async()=>{
   };
   try{
     if(!SB)throw new Error("supabase_unavailable");
+    metadataSync.cancelPending();
+    const outboxClear=await txOutbox.clear();
+    if(!outboxClear.ok)throw outboxClear.error;
+    try{localStorage.removeItem(FLAG)}catch(error){console.warn("Could not clear transaction reconciliation marker:",error)}
     let nextVersion=1;
     const {data:rpcVersion,error:rpcError}=await SB.rpc("reset_app_state",{reset_state:resetState});
     nextVersion=Number(rpcVersion)||1;
     if(rpcError){
       console.warn("Reset RPC unavailable, using patch RPC fallback:",rpcError);
-      const {data:patchedVersion,error:patchError}=await SB.rpc("patch_app_state",{changes:resetState,expected_version:metaVersion});
+      let expectedVersion=metaVersion;
+      const {data:latestState,error:latestError}=await SB.from("app_state").select("version").eq("id","state").maybeSingle();
+      if(latestError)throw latestError;
+      if(latestState?.version!==undefined&&latestState?.version!==null)expectedVersion=Number(latestState.version)||0;
+      const {data:patchedVersion,error:patchError}=await SB.rpc("patch_app_state",{changes:resetState,expected_version:expectedVersion});
       if(patchError)throw patchError;
-      nextVersion=Number(patchedVersion)||metaVersion+1;
+      nextVersion=Number(patchedVersion)||expectedVersion+1;
       const {error:deleteError}=await SB.from("transactions").delete().neq("id","");
       if(deleteError)throw deleteError;
     }
-
-    const outboxClear=await txOutbox.clear();
-    if(!outboxClear.ok)console.warn("Reset cleared remote data but the local transaction outbox could not be cleared:",outboxClear.error);
-    try{localStorage.removeItem(FLAG)}catch(error){console.warn("Could not clear transaction reconciliation marker:",error)}
     S.tx=[];S.bud=resetState.bud;S.rec=resetState.rec;S.fx=resetState.fx;S.fxMeta=resetState.fxMeta;
     S.eth=resetState.eth;S.cry=resetState.cry;S.stk=resetState.stk;S.px=resetState.px;S.cpx=resetState.cpx;
     S.hist=resetState.hist;S.goals=resetState.goals;S.ef=resetState.ef;S.rem=resetState.rem;
