@@ -1,6 +1,6 @@
 import { quoteCsvText } from "/modules/csv.js";
 
-export function createCsvTransfer({ S, $, saveFile, uid, addTx, save, render, showMessage }) {
+export function createCsvTransfer({ S, $, saveFile, uid, addTx, delTx, save, render, showMessage }) {
   const q = value => '"' + String(value).replace(/"/g, '""') + '"';
   $("exp").onclick = () => {
     const rows = [["data", "tip", "suma", "moneda", "cont", "categorie", "nota"].map(q).join(",")].concat(S.tx.map(x => [
@@ -31,21 +31,37 @@ export function createCsvTransfer({ S, $, saveFile, uid, addTx, save, render, sh
       try {
         const rows = parseCSV(String(reader.result).replace(/^\ufeff/, "")).slice(1); let count = 0;
         const normalizeText = value => String(value ?? "").trim().normalize("NFKC").replace(/\s+/g, " ");
+        const unprotectFormula = value => {
+          const text = normalizeText(value);
+          return text.startsWith("'") ? text.slice(1) : text;
+        };
         const keyFor = x => [
           x.d,
           x.t,
           Math.round(Number(x.a) * 100) / 100,
-          normalizeText(x.c).toLocaleUpperCase("ro-RO"),
-          normalizeText(x.acc).toLocaleLowerCase("ro-RO"),
-          normalizeText(x.cat).toLocaleLowerCase("ro-RO"),
-          normalizeText(x.n).toLocaleLowerCase("ro-RO")
+          unprotectFormula(x.c).toLocaleUpperCase("ro-RO"),
+          unprotectFormula(x.acc).toLocaleLowerCase("ro-RO"),
+          unprotectFormula(x.cat).toLocaleLowerCase("ro-RO"),
+          unprotectFormula(x.n).toLocaleLowerCase("ro-RO")
         ].join("\u001f");
+        let removedDuplicates = 0;
+        const uniqueExisting = new Map();
+        S.tx.slice().forEach(transaction => {
+          const key = keyFor(transaction);
+          if (uniqueExisting.has(key)) {
+            delTx?.(transaction.id);
+            S.tx = S.tx.filter(item => item.id !== transaction.id);
+            removedDuplicates++;
+          } else {
+            uniqueExisting.set(key, transaction);
+          }
+        });
         const existing = new Set(S.tx.map(keyFor));
         rows.forEach(row => {
           if (row.length < 6) return;
           const amount = parseFloat(row[2]);
           if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(row[0])) return;
-          const data = { d: row[0], t: row[1] === "venit" ? "v" : "c", a: Math.round(amount * 100) / 100, c: row[3] || "RON", acc: row[4] || "Cash", cat: row[5] || "Diverse", n: row[6] || "" };
+          const data = { d: unprotectFormula(row[0]), t: unprotectFormula(row[1]) === "venit" ? "v" : "c", a: Math.round(amount * 100) / 100, c: unprotectFormula(row[3]) || "RON", acc: unprotectFormula(row[4]) || "Cash", cat: unprotectFormula(row[5]) || "Diverse", n: unprotectFormula(row[6]) || "" };
           const fingerprint = keyFor(data);
           const stableId = "csv-" + Array.from(fingerprint).reduce((hash, character) => ((hash * 31) + character.charCodeAt(0)) >>> 0, 5381).toString(36);
           const transaction = { id: stableId, ...data };
@@ -55,7 +71,8 @@ export function createCsvTransfer({ S, $, saveFile, uid, addTx, save, render, sh
           addTx(transaction);
           count++;
         });
-        save(); render(); showMessage("Importate din CSV: " + count + " tranzacții.");
+        save(); render(); showMessage("Importate din CSV: " + count + " tranzacții."
+          + (removedDuplicates ? " Au fost eliminate " + removedDuplicates + " duplicări existente." : ""));
       } catch (error) { showMessage("Fișier CSV invalid.", true) }
       e.target.value = "";
     };

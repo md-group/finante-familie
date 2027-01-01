@@ -154,17 +154,17 @@ export function createAccounts({ S, $, esc, fmt, num, uid, today, save, render, 
         const other = accountById(outgoing ? transfer.to : transfer.from);
         const amount = outgoing ? num(transfer.a) : num(transfer.b);
         running[account.cur] = (running[account.cur] || 0) + (outgoing ? -amount : amount);
-        return `<tr><td>${transfer.d}</td><td><i>Transfer</i></td><td><i>${outgoing ? "către " : "de la "}${esc(other ? accountLabel(other) : "cont șters")}${transfer.n ? " · " + esc(transfer.n) : ""}</i></td><td class="n pos">${outgoing ? "" : fmt(amount, account.cur)}</td><td class="n">${outgoing ? fmt(amount, account.cur) : ""}</td><td class="n ${running[account.cur] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[account.cur] * 100) / 100, account.cur)}</td><td></td></tr>`;
+        return { item, row: `<tr><td>${transfer.d}</td><td><i>Transfer</i></td><td><i>${outgoing ? "către " : "de la "}${esc(other ? accountLabel(other) : "cont șters")}${transfer.n ? " · " + esc(transfer.n) : ""}</i></td><td class="n pos">${outgoing ? "" : fmt(amount, account.cur)}</td><td class="n">${outgoing ? fmt(amount, account.cur) : ""}</td><td class="n ${running[account.cur] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[account.cur] * 100) / 100, account.cur)}</td><td></td></tr>` };
       }
       const transaction = item.transaction, signedAmount = transaction.t === "v" ? transaction.a : -transaction.a;
       running[transaction.c] = (running[transaction.c] || 0) + signedAmount;
       const total = totals[transaction.c] || (totals[transaction.c] = { income: 0, expense: 0 });
       if (transaction.t === "v") total.income += transaction.a;
       else total.expense += transaction.a;
-      return `<tr><td>${transaction.d}</td><td>${esc(transaction.cat)}</td><td>${esc(transaction.n || "")}</td><td class="n pos">${transaction.t === "v" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n">${transaction.t === "c" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n ${running[transaction.c] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[transaction.c] * 100) / 100, transaction.c)}</td><td><button class="ed" data-id="${transaction.id}" title="Editează">✎</button><button class="xl" data-id="${transaction.id}" title="Șterge">×</button></td></tr>`;
+      return { item, row: `<tr><td>${transaction.d}</td><td>${esc(transaction.cat)}</td><td>${esc(transaction.n || "")}</td><td class="n pos">${transaction.t === "v" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n">${transaction.t === "c" ? fmt(transaction.a, transaction.c) : ""}</td><td class="n ${running[transaction.c] >= 0 ? "pos" : "neg"}">${fmt(Math.round(running[transaction.c] * 100) / 100, transaction.c)}</td><td><button class="ed" data-id="${transaction.id}" title="Editează">✎</button><button class="xl" data-id="${transaction.id}" title="Șterge">×</button></td></tr>` };
     });
     let previousMonth = "";
-    const groupedRows = rows.map((row, index) => ({ row, item: items[index] })).reverse().map(({ row, item }) => {
+    const groupedRows = rows.reverse().map(({ row, item }) => {
       const month = item.d.slice(0, 7);
       if (month === previousMonth) return row;
       previousMonth = month;

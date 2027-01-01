@@ -74,7 +74,7 @@ body.priv .amt,body.priv input[type=number],body.priv .hist svg{filter:blur(7px)
 .bar-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:8px 0;margin:0 0 12px;border-bottom:1px solid var(--bd)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
 tr.dayrow td{background:var(--bg);border-bottom:1px solid var(--bd)}
-tr.monthrow td{background:var(--card);border-top:2px solid var(--bd);border-bottom:1px solid var(--bd);color:var(--tx);text-transform:capitalize}
+tr.monthrow td{background:linear-gradient(90deg,var(--ac),transparent 72%);border-top:2px solid var(--ac);border-bottom:1px solid var(--bd);color:#fff;text-transform:capitalize;padding-top:10px;padding-bottom:10px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .fd{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
 .fd summary{cursor:pointer;font-size:15px;line-height:17px}

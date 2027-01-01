@@ -104,6 +104,12 @@ if($("domain-trigger")){
     if(!button)return;
     const section=$(button.dataset.domain);
     if(section){
+      const wrap=section.querySelector(":scope > .domain-wrap");
+      if(wrap){
+        wrap.style.display="";
+        const button=section.querySelector(":scope > .row > button.sec");
+        if(button)button.textContent="Ascunde"+(section.dataset.col||"").slice(5);
+      }
       section.scrollIntoView({behavior:"smooth",block:"start"});
       $("domain-display").textContent=button.textContent;
     }
@@ -483,13 +489,12 @@ $("reset-go").onclick=async()=>{
     const {data:rpcVersion,error:rpcError}=await SB.rpc("reset_app_state",{reset_state:resetState});
     nextVersion=Number(rpcVersion)||1;
     if(rpcError){
-      console.warn("Reset RPC unavailable, using direct authorized reset:",rpcError);
+      console.warn("Reset RPC unavailable, using patch RPC fallback:",rpcError);
+      const {data:patchedVersion,error:patchError}=await SB.rpc("patch_app_state",{changes:resetState,expected_version:metaVersion});
+      if(patchError)throw patchError;
+      nextVersion=Number(patchedVersion)||metaVersion+1;
       const {error:deleteError}=await SB.from("transactions").delete().neq("id","");
       if(deleteError)throw deleteError;
-      const {error:stateError}=await SB.from("app_state").upsert({
-        id:"state",data:resetState,version:nextVersion,updated_at:new Date().toISOString()
-      },{onConflict:"id"});
-      if(stateError)throw stateError;
     }
 
     const outboxClear=await txOutbox.clear();
@@ -513,7 +518,8 @@ $("reset-go").onclick=async()=>{
     render();
   }catch(error){
     console.error("Reset app state error",error);
-    $("reset-msg").textContent="Resetarea nu a fost efectuată. Datele nu au fost șterse local. Verifică migrația Supabase și conectarea, apoi reîncearcă.";
+    const detail=error?.message ? " ("+error.message+")" : "";
+    $("reset-msg").textContent="Resetarea nu a fost efectuată. Datele nu au fost șterse local."+detail;
     $("reset-msg").className="neg";
   }finally{
     button.disabled=false;
@@ -602,7 +608,7 @@ renderTot=function(){_renderTot();showFxSt()};
 
 document.querySelectorAll("section[data-col]").forEach(sec=>{
   const h=sec.querySelector("h2"),label=sec.dataset.col;
-  const wrap=document.createElement("div");wrap.style.display="none";wrap.style.marginTop="10px";
+  const wrap=document.createElement("div");wrap.className="domain-wrap";wrap.style.display="none";wrap.style.marginTop="10px";
   let seen=false;
   Array.from(sec.childNodes).forEach(n=>{if(n===h){seen=true;return}if(seen)wrap.appendChild(n)});
   const head=document.createElement("div");head.className="row";head.style.justifyContent="space-between";
@@ -821,6 +827,6 @@ function listHTML(L){
   return `<table><tr><th>Categorie</th><th>Cont</th><th>Notă</th><th class="n">Sumă</th><th></th></tr>${body}</table>`;
 }
 
-createCsvTransfer({S,$,saveFile,uid,addTx,save,render,showMessage:bkMsg});
+createCsvTransfer({S,$,saveFile,uid,addTx,delTx,save,render,showMessage:bkMsg});
 initMemberAdminEvents();
 render();
